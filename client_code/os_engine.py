@@ -45,6 +45,9 @@ def server_bridge(fn, args_json, quiet=False):
         return json.dumps({"error": "You're offline. Your work is still on this page.", "expected": True})
     except Exception as e:
         return json.dumps({"error": str(e) or "That didn't work.", "expected": False})
+    if isinstance(r, dict) and r.get("ok") is False and r.get("lifetime"):   # a paid feature: show the $34 offer
+        from . import lifetime
+        lifetime.offer(r["lifetime"])
     if isinstance(r, dict) and r.get("ok") is False:
         return json.dumps({"error": r.get("error") or "That didn't work.", "expected": True})
     return json.dumps({"result": r})

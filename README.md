@@ -68,6 +68,18 @@ and the Privacy & Terms page (footer link, `#legal`).
 - **Overview:** writers, screenplays, sparks, feedback.
 - **Demo data:** the three sample screenplays (Salt Debt, The Last Projectionist, There Is No Bull) and their demo writers; remove or reload them.
 
+## Lifetime access ($34)
+
+One payment unlocks the paid features for good. **Off until the App Secret `stripe_secret_key` is set**: until then
+everything is free and nothing about prices shows. Setup: `APP_MAKER/money/lifetime/STRIPE_SETUP.md`.
+
+- **Free:** one screenplay (samples don't count), Spark, Ideas, Learn, every workspace tab and industry formatting.
+- **Paid:** unlimited screenplays (`create_project`, also copies and "Make it mine"), the clean PDF export and the
+  Fountain export for Final Draft (the Pages tab's PDF and Fountain buttons).
+- Buy: Profile -> Lifetime access (shown once the key is set). Admin -> Lifetime sales ($34): capture, cancel, refund,
+  give free, or switch the gate off. Code: `server_code/Lifetime.py`, `server_code/lifetime_config.py`,
+  `client_code/lifetime.py`, `client_code/Dialogs/LifetimeOffer`, `client_code/Dialogs/LifetimeSales`.
+
 ## Setting it up in Anvil (once)
 
 1. In the Anvil editor: **Create app → Clone from GitHub**, and paste `https://github.com/arkulinskis/oscreenplay`.

@@ -15,4 +15,7 @@ window.OS_SERVER = os_engine.server_bridge  # the JavaScript engine's server cal
 state.set_me(anvil.server.call("get_me"))
 if state.me():
     legal.refresh_soon()
+from . import lifetime  # $34 lifetime gate: free until the App Secret stripe_secret_key is set
+lifetime.handle_return()
+window.OS_GATE = lifetime.gate   # os-tabs.js asks before the Fountain and PDF exports (True while the gate is off)
 router.start()

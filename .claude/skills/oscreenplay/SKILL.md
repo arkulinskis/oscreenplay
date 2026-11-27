@@ -112,6 +112,11 @@ hides). Sprints live in the workspace (`T.sprint`: start/stop/active/left/words)
   characters at 10 an inch, lines at 6 an inch).
 - **More ideas / reactions / structures / doctor checks:** os-data.js and os-engine.js as before (see the comments there):
   slot pools `"text|tags|extra"`, `OS.REACT` rules without spaces, `OS.STRUCTURES` + `STRUCTURES` in Projects.py.
+- **Gate a new paid feature ($34 lifetime):** Python handler: `if not lifetime.gate("Feature name"): return`;
+  engine (JS): `lifetimeGate("Feature name", run)` in os-tabs.js (uses `window.OS_GATE`); server: `if not
+  Lifetime.unlocked(me): return dict(C.fail(Lifetime.LOCKED_MESSAGE), lifetime="Feature name")` (state.call and the
+  engine bridge then open the offer). Add it to PAID in lifetime_config.py and the README. Shared Lifetime files are
+  copied from APP_MAKER/template-forms: never edit them here.
 - **New sample:** a dict in Samples.py appended to SAMPLES; then Admin -> Demo data -> Reload on the live app.
 - **Restyle:** tokens at the top of app.css (light + dark), fonts in head_html, spinner in theme.css, LEGAL_THEME in
   startup.py. Every transition uses the design kit's tokens (--ease-out, --dur-fast ...).

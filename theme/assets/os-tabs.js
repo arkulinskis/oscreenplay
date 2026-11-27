@@ -618,16 +618,8 @@
         });
         return;
       }
-      if (e.target.closest('[data-export]')) {
-        var txt = SC.fountain(T.P, T.readonly ? T.P.author : (T.me && T.me.name)), name = (T.P.title || 'screenplay').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'screenplay';
-        try {
-          var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = name + '.fountain';
-          document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-          UI.toast('Downloaded ' + name + '.fountain', 'ok');
-        } catch (err) { UI.modal('<h2>Your screenplay as Fountain</h2><textarea rows="16" style="font-family:var(--font-script)">' + esc(txt) + '</textarea>'); }
-        return;
-      }
-      if (e.target.closest('[data-print]')) { openExport(); return; }
+      if (e.target.closest('[data-export]')) { lifetimeGate('Final Draft export (Fountain)', exportFountain); return; }
+      if (e.target.closest('[data-print]')) { lifetimeGate('Clean PDF export', openExport); return; }
       if (e.target.closest('[data-restore]')) { restoreBackup(); return; }
       if (e.target.closest('[data-read]')) {
         if (!reader) reader = OS.tableRead(T, { start: function () { return cur >= 0 ? cur : 0; }, paper: function () { return el; } });
@@ -651,6 +643,22 @@
       });
     }
     T.onSprint = function () { refreshChrome(); };
+
+    /* ---- $34 lifetime access: startup.py sets window.OS_GATE = lifetime.gate (True while the gate is off; otherwise
+       it shows the offer and says False). A Python call that waits on the server comes back as a Promise. */
+    function lifetimeGate(feature, run) {
+      var ok = window.OS_GATE ? window.OS_GATE(feature) : true;
+      if (ok === true) { run(); return; }
+      Promise.resolve(ok).then(function (yes) { if (yes) run(); }, function () { run(); });
+    }
+    function exportFountain() {
+      var txt = SC.fountain(T.P, T.readonly ? T.P.author : (T.me && T.me.name)), name = (T.P.title || 'screenplay').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'screenplay';
+      try {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = name + '.fountain';
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+        UI.toast('Downloaded ' + name + '.fountain', 'ok');
+      } catch (err) { UI.modal('<h2>Your screenplay as Fountain</h2><textarea rows="16" style="font-family:var(--font-script)">' + esc(txt) + '</textarea>'); }
+    }
 
     /* ---- the PDF export: title page, contest check, preview, real pagination */
     function openExport() {

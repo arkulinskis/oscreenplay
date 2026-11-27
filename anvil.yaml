@@ -1,36 +1,5 @@
 allow_embedding: false
 db_schema:
-  error_log:
-    client: none
-    columns:
-    - admin_ui: {order: 0, width: 200}
-      name: when
-      type: datetime
-    - admin_ui: {order: 1, width: 120}
-      name: source
-      type: string
-    - admin_ui: {order: 2, width: 160}
-      name: kind
-      type: string
-    - admin_ui: {order: 3, width: 300}
-      name: message
-      type: string
-    - admin_ui: {order: 4, width: 300}
-      name: traceback
-      type: string
-    - admin_ui: {order: 5, width: 200}
-      name: page
-      type: string
-    - admin_ui: {order: 6, width: 120}
-      name: session
-      type: string
-    - admin_ui: {order: 7, width: 200}
-      name: user
-      target: users
-      type: link_single
-    indexes: []
-    server: full
-    title: Error log
   app_settings:
     client: none
     columns:
@@ -47,6 +16,53 @@ db_schema:
     indexes: []
     server: full
     title: App settings
+  error_log:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: when
+      type: datetime
+    - admin_ui:
+        order: 1
+        width: 120
+      name: source
+      type: string
+    - admin_ui:
+        order: 2
+        width: 160
+      name: kind
+      type: string
+    - admin_ui:
+        order: 3
+        width: 300
+      name: message
+      type: string
+    - admin_ui:
+        order: 4
+        width: 300
+      name: traceback
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: page
+      type: string
+    - admin_ui:
+        order: 6
+        width: 120
+      name: session
+      type: string
+    - admin_ui:
+        order: 7
+        width: 200
+      name: user
+      target: users
+      type: link_single
+    indexes: []
+    server: full
+    title: Error log
   feedback:
     client: none
     columns:
@@ -102,22 +118,87 @@ db_schema:
   habits:
     client: none
     columns:
-    - admin_ui: {order: 0, width: 200}
+    - admin_ui:
+        order: 0
+        width: 200
       name: owner
       target: users
       type: link_single
-    - admin_ui: {order: 1, width: 120}
+    - admin_ui:
+        order: 1
+        width: 120
       name: goal
       type: number
-    - admin_ui: {order: 2, width: 300}
+    - admin_ui:
+        order: 2
+        width: 300
       name: days
       type: simpleObject
-    - admin_ui: {order: 3, width: 200}
+    - admin_ui:
+        order: 3
+        width: 200
       name: updated
       type: datetime
     indexes: []
     server: full
     title: Habits
+  lifetime_purchases:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: user
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 220
+      name: email
+      type: string
+    - admin_ui:
+        order: 2
+        width: 110
+      name: status
+      type: string
+    - admin_ui:
+        order: 3
+        width: 90
+      name: amount
+      type: number
+    - admin_ui:
+        order: 4
+        width: 70
+      name: currency
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: session
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: payment_intent
+      type: string
+    - admin_ui:
+        order: 7
+        width: 180
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 8
+        width: 180
+      name: updated
+      type: datetime
+    - admin_ui:
+        order: 9
+        width: 220
+      name: note
+      type: string
+    indexes: []
+    server: full
+    title: Lifetime purchases
   projects:
     client: none
     columns:
@@ -313,9 +394,10 @@ db_schema:
     server: full
     title: Users
 metadata:
-  description: "Write the screenplay you keep putting off: story sparks you can remix, characters that react like people, two timelines, structure guides and a proper script editor."
-  logo_img: "asset:icon-512.png"
-  title: "OScreenplay: write a better screenplay, from idea to pages"
+  description: 'Write the screenplay you keep putting off: story sparks you can remix, characters that react like people,
+    two timelines, structure guides and a proper script editor.'
+  logo_img: asset:icon-512.png
+  title: 'OScreenplay: write a better screenplay, from idea to pages'
 name: OScreenplay
 native_deps:
   head_html: |
@@ -383,7 +465,7 @@ native_deps:
     <script src="_/theme/os-data.js?v=4301a0cd83"></script>
     <script src="_/theme/os-engine.js?v=7e7a1a4ba4"></script>
     <script src="_/theme/os-studio.js?v=5df9548f11"></script>
-    <script src="_/theme/os-tabs.js?v=f3e6deee2c"></script>
+    <script src="_/theme/os-tabs.js?v=4286a66f6b"></script>
     <script src="_/theme/os-read.js?v=1c9bd3339c"></script>
 package_name: OScreenplay
 runtime_options:

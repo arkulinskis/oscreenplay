@@ -63,6 +63,11 @@ class NewProject(NewProjectTemplate):
             r = anvil.server.call("create_project", seed)
         finally:
             self.create_button.enabled = True
+        if r.get("lifetime"):   # the free screenplay is used: close this and show the $34 offer
+            self.raise_event("x-close-alert", value=None)
+            from ... import lifetime
+            lifetime.offer(r["lifetime"])
+            return
         if not r.get("ok"):
             self.message.text, self.message.visible = r.get("error") or "That didn't work.", True
             return

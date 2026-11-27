@@ -16,6 +16,7 @@ import anvil.tables as tables
 from . import common as C
 from . import DemoData
 from . import Habits
+from . import Lifetime
 
 FORMATS = {"feature", "short", "pilot30", "pilot60", "vertical"}
 STRUCTURES = {"circle", "three", "cat", "hero", "seq", "kisho"}
@@ -23,6 +24,7 @@ COLORS = {"ember", "tungsten", "teal", "violet", "ink", "rose", "moss"}
 STAT_KEYS = ("characters", "relations", "events", "scenes", "pages", "words", "readiness", "beats_done", "beats_total")
 DOC_LIMIT = 1500000      # characters of JSON per project (a 120-page script is about 250k)
 MAX_PROJECTS = 200
+FREE_PROJECTS = 1      # without lifetime access (only while the gate is on: Lifetime.unlocked is True when it's off)
 
 
 def _clean_stats(stats):
@@ -112,6 +114,8 @@ def create_project(seed=None):
     me = C.require_user()
     if len(app_tables.projects.search(owner=me)) >= MAX_PROJECTS:
         return C.fail("You have %d projects, the most one account can keep. Delete an old one first." % MAX_PROJECTS)
+    if not Lifetime.unlocked(me) and len(app_tables.projects.search(owner=me, is_demo=False)) >= FREE_PROJECTS:
+        return dict(C.fail(Lifetime.LOCKED_MESSAGE), lifetime="Unlimited scripts")   # one screenplay is free
     if C.rate_limited("create_project", 40, 3600):
         return C.fail("That's a lot of new projects in one hour. Take a breath and try again a little later.")
     fields, err = _new_fields(seed)
