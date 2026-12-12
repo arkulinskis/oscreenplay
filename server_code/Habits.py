@@ -61,7 +61,9 @@ def log_typing(me, day, typed, sprint=0):
         r = _row(me, create=True)
         days = dict(r["days"] or {})
         key = d.isoformat()
-        cur = days.get(key) if isinstance(days.get(key), dict) else {}
+        cur = days.get(key)
+        if not isinstance(cur, dict):
+            cur = {}
         days[key] = {"w": int(cur.get("w") or 0) + typed, "s": int(cur.get("s") or 0) + sprint}
         for old in sorted(days)[:-KEEP_DAYS]:
             del days[old]
@@ -85,7 +87,8 @@ def summary(me, today=None):
         r = _row(me)
         goal = int(r["goal"]) if r is not None and r["goal"] in GOALS else DEFAULT_GOAL
         days = dict(r["days"] or {}) if r is not None else {}
-    except Exception:
+    except Exception as e:  # table not there yet -> None hides the widget; print so a real error is findable
+        print("Habits.summary failed: %r" % (e,))
         return None
     end = _day(today) or _today_utc()
 
