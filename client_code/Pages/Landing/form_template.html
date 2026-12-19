@@ -1,11 +1,190 @@
 <anvil-form layout="OScreenplay.Layouts.Shell">
   <anvil-block slot="content">
+<style>
+/* Landing (approved proposal C, 2026-12-19): handbook style 32 Monochrome. A typewriter script page: one family
+   (Courier Prime) in two weights, value contrast only, 0 radius, 1-2 px rules. Colours come from the app tokens
+   (app.css), so the dark theme is the same page in negative; the header and footer are styled app-wide. */
+.lpc-root { --lpc-mono: var(--font-display); }
 
-    <div class="page-landing">
+/* page */
+.ui .lpc-root { background: var(--c-bg); color: var(--c-ink); font: 400 17px/1.6 var(--lpc-mono); }
+.ui .lpc-root h1, .ui .lpc-root h2, .ui .lpc-root h3 { font-family: var(--lpc-mono); color: var(--c-ink); letter-spacing: 0; font-weight: 700; }
+.ui .lpc-root p { color: var(--c-ink); }
+.ui .lpc-root .muted { color: var(--c-muted); }
+.ui .lpc-root a:not(.ui-btn) { color: var(--c-ink); text-underline-offset: 4px; }
+.ui .lpc-root :focus-visible { outline: 3px solid var(--c-ink); outline-offset: 3px; }
+.ui .lpc-root .ic { color: var(--c-ink); }
+.ui .lpc-root .ui-wrap { max-width: 1180px; }
+
+/* buttons: square, black ink, invert on hover */
+.ui .lpc-root .ui-btn, .ui .lpc-root .anvil-role-btn > button { font: 700 .95rem/1.2 var(--lpc-mono); text-transform: uppercase; letter-spacing: .1em; border-radius: 0; box-shadow: none; border: 2px solid var(--c-ink); background: var(--c-bg); color: var(--c-ink); transition: background 140ms, color 140ms; }
+.ui .lpc-root .ui-btn.primary, .ui .lpc-root .anvil-role-btn-primary > button { background: var(--c-ink); color: var(--c-bg); border-color: var(--c-ink); }
+.ui .lpc-root .ui-btn:hover, .ui .lpc-root .anvil-role-btn > button:hover { background: var(--c-surface-2); color: var(--c-ink); opacity: 1; }
+.ui .lpc-root .ui-btn.primary:hover, .ui .lpc-root .anvil-role-btn-primary > button:hover { background: var(--c-muted); color: var(--c-bg); }
+.ui .lpc-root .ui-btn.primary .ic { color: inherit; }
+.ui .lpc-root .ui-btn.lg { min-height: 56px; padding: 14px 24px; font-size: 1rem; }
+
+/* transitions between sections, like a script */
+.ui .lpc-root .lpc-cut { max-width: 1180px; margin: 0 auto; padding: 0 24px; text-align: right; font: 700 1rem/1 var(--lpc-mono); letter-spacing: .12em; color: var(--c-ink); }
+.ui .lpc-root .lpc-cut span { display: inline-block; padding: 6px 0 0; border-top: 1px solid var(--c-ink); min-width: 9ch; text-align: right; }
+
+/* hero: a title page */
+.ui .lpc-root .lp-hero { padding: 0 0 56px; border-bottom: 2px solid var(--c-ink); background: var(--c-bg); }
+.ui .lpc-root .lp-hero .ui-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "top top" "h1 h1" "copy reel"; gap: 0 56px; align-items: start; padding-top: 0; }
+.ui .lpc-root .lpc-slug { grid-area: top; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 22px 0 14px; border-bottom: 1px solid var(--c-ink); font: 700 .86rem/1.3 var(--lpc-mono); letter-spacing: .14em; text-transform: uppercase; }
+.ui .lpc-root .lpc-slug span:nth-child(2) { color: var(--c-muted); font-weight: 400; }
+.ui .lpc-root .lp-hero h1 { grid-area: h1; font: 700 clamp(2.3rem, 6.4vw, 5.6rem)/.98 var(--lpc-mono); text-transform: uppercase; letter-spacing: -.03em; margin: 40px 0 40px; max-width: 18ch; }
+.ui .lpc-root .lp-hero h1 em { color: var(--c-ink); font-style: italic; font-weight: 700; text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .12em; }
+.ui .lpc-root .lpc-caret { display: inline-block; width: .5em; height: .82em; background: var(--c-ink); vertical-align: -.04em; margin-left: .08em; animation: lpc-blink 1.1s steps(1) infinite; }
+@keyframes lpc-blink { 50% { opacity: 0; } }
+.ui .lpc-root .lpc-hero-copy { grid-area: copy; border-top: 1px solid var(--c-ink); padding-top: 22px; }
+.ui .lpc-root .lp-lead { font-size: 1.06rem; line-height: 1.65; color: var(--c-muted); max-width: 40ch; margin: 0 0 28px; }
+.ui .lpc-root .lp-cta { gap: 12px; }
+.ui .lpc-root .lp-proof { margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--c-ink); font: 400 .9rem/1.4 var(--lpc-mono); color: var(--c-ink); }
+.ui .lpc-root .lp-proof li { padding: 10px 0; border-bottom: 1px solid var(--c-pencil); gap: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.ui .lpc-root .lp-proof .ic { color: var(--c-ink); }
+
+/* the spark machine as a hole-punched script sheet */
+.ui .lpc-root .lp-reel { grid-area: reel; max-width: none; margin: 0; position: relative; animation: none; padding: 0 12px 12px 0; }
+.ui .lpc-root .lp-reel::before { content: ""; position: absolute; inset: 12px 0 0 12px; border: 1px solid var(--c-ink); background: var(--c-surface-2); }
+.ui .lpc-root .lp-reel .os-night { background: var(--c-bg); color: var(--c-ink); border: 2px solid var(--c-ink); border-radius: 0; box-shadow: none; padding: 26px 30px 24px 58px; }
+.ui .lpc-root .lp-reel .os-sprocket { position: absolute; left: 14px; top: 0; bottom: 0; width: 18px; height: auto; margin: 0; background: radial-gradient(circle at 50% 50%, var(--c-bg) 0 4px, var(--c-ink) 4.5px 6px, transparent 6.5px) center / 18px 33.33% repeat-y; z-index: 1; }
+.ui .lpc-root .lp-reel .os-night::after { content: "1."; position: absolute; top: 14px; right: 18px; font: 700 .9rem/1 var(--lpc-mono); color: var(--c-ink); z-index: 1; }
+.ui .lpc-root .lp-reel .segs { gap: 0; margin: 0 26px 20px 0; border: 1px solid var(--c-ink); height: 8px; }
+.ui .lpc-root .lp-reel .segs i { height: 100%; border-radius: 0; background: var(--c-bg); border-right: 1px solid var(--c-ink); }
+.ui .lpc-root .lp-reel .segs i:last-child { border-right: 0; }
+.ui .lpc-root .lp-reel .segs i.on { background: var(--c-ink); }
+.ui .lpc-root .lp-reel .segs i.now { background: linear-gradient(90deg, var(--c-muted) 45%, var(--c-bg) 45%); }
+.ui .lpc-root .os-night .sk-title, .ui .lpc-root .lp-reel .sk-title { font: 700 clamp(1.3rem, 2.4vw, 1.7rem)/1.2 var(--lpc-mono); text-transform: uppercase; color: var(--c-ink); letter-spacing: .02em; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+.ui .lpc-root .lp-reel .sk-abs { font: 400 1.04rem/1.75 var(--lpc-mono); color: var(--c-ink); min-height: 10.5em; }
+.ui .lpc-root .lp-reel .os-chip { color: var(--c-ink); background: var(--c-surface-2); border-radius: 0; border-bottom: 2px solid var(--c-ink); padding: 0 .2em; }
+.ui .lpc-root .lp-reel .os-chip:hover, .ui .lpc-root .lp-reel .os-chip.open { background: var(--c-pencil); }
+.ui .lpc-root .lp-reel .os-chip.locked { background: var(--c-ink); color: var(--c-bg) !important; border-bottom-color: var(--c-ink); }
+.ui .lpc-root .lp-reel .os-chip.echo { background: transparent; border-bottom: 2px dotted var(--c-muted); }
+.ui .lpc-root .lp-reel .sk-meta { color: var(--c-muted); font-family: var(--lpc-mono); border-top: 1px dashed var(--c-pencil); padding-top: 12px; }
+.ui .lpc-root .lp-reel-act { gap: 10px; }
+.ui .lpc-root .lp-reel-act .anvil-role-btn > button { min-height: 46px; padding: 10px 16px; font-size: .86rem; }
+.ui .lpc-root .lp-reel .hint { color: var(--c-muted); font: italic 400 .86rem/1.45 var(--lpc-mono); }
+
+/* section headings: scene headings */
+.ui .lpc-root .lp-section { padding: 72px 0; background: var(--c-bg); }
+.ui .lpc-root .lp-head { max-width: none; margin: 0 0 36px; }
+.ui .lpc-root .lp-head h2, .ui .lpc-root .lp-split h2, .ui .lpc-root .ytf h2, .ui .lpc-root .lp-band h2 { font: 700 clamp(1.6rem, 3.4vw, 2.6rem)/1.1 var(--lpc-mono); text-transform: uppercase; letter-spacing: -.01em; }
+.ui .lpc-root .lp-head p { color: var(--c-muted); font-size: 1rem; max-width: 60ch; }
+.ui .lpc-root .lpc-num-tag { display: block; font: 700 .8rem/1 var(--lpc-mono); letter-spacing: .16em; color: var(--c-muted); margin-bottom: 12px; }
+
+/* watch: an insert shot */
+.ui .lpc-root .ytf { background: var(--c-surface-2); border-bottom: 1px solid var(--c-ink); }
+.ui .lpc-root .ytf .ytf-in { max-width: none; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); gap: 48px; }
+.ui .lpc-root .ytf h2 { display: block; }
+.ui .lpc-root .ytf h2 svg { display: inline-block; vertical-align: -.1em; margin-right: 10px; filter: grayscale(1) brightness(.5); }
+.ui .lpc-root .ytf .ytf-copy p { color: var(--c-muted); }
+.ui .lpc-root .ytf .ytf-link { font-weight: 700; text-transform: uppercase; letter-spacing: .08em; text-decoration: underline; }
+.ui .lpc-root .ytf .ytf-frame { border: 2px solid var(--c-ink); border-radius: 0; box-shadow: 10px 10px 0 var(--c-rule); background: #111827; }  /* design-ok: hard-offset-shadow (the style's one offset) */
+.ui .lpc-root .ytf .ytf-cover img { filter: grayscale(1) contrast(1.08); }
+.ui .lpc-root .ytf .ytf-play { filter: grayscale(1) brightness(.35); }
+.ui .lpc-root .ytf .ytf-len { border-radius: 0; background: #111827; color: #ffffff; font-family: var(--lpc-mono); }
+.ui .lpc-root .ytf .ytf-note { color: var(--c-muted); font-style: italic; }
+
+/* five rooms: a ruled shot list */
+.ui .lpc-root .lp-steps { display: block; border-top: 2px solid var(--c-ink); counter-reset: step; }
+.ui .lpc-root .lp-steps li { display: grid; grid-template-columns: 96px minmax(0, 260px) minmax(0, 1fr); gap: 0 32px; align-items: baseline; padding: 24px 0; border: 0; border-bottom: 1px solid var(--c-ink); background: none; border-radius: 0; }
+.ui .lpc-root .lp-steps li::before { content: "0" counter(step); margin: 0; font: 700 2.6rem/1 var(--lpc-mono); color: var(--c-pencil); letter-spacing: -.04em; }
+.ui .lpc-root .lp-steps h3 { font: 700 1.3rem/1.2 var(--lpc-mono); text-transform: uppercase; margin: 0; letter-spacing: .04em; }
+.ui .lpc-root .lp-steps p { color: var(--c-muted); font-size: .98rem; max-width: 62ch; }
+.ui .lpc-root .lp-steps li:hover::before { color: var(--c-ink); }
+
+/* story circle: black panel + dialogue block */
+.ui .lpc-root .lp-split { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 56px; }
+.ui .lpc-root .lp-split > .os-night { background: var(--c-night); border-radius: 0; padding: 32px; border: 0; }
+.ui .lpc-root .lp-split .lp-wheel { filter: grayscale(1) contrast(1.1); }
+.ui .lpc-root .lpc-cue { margin: 26px 0 4px 22%; font: 700 1rem/1.2 var(--lpc-mono); letter-spacing: .1em; text-transform: uppercase; }
+.ui .lpc-root .lp-quote { font: 400 1.06rem/1.65 var(--lpc-mono); margin: 0 12% 12px 10%; max-width: 38ch; color: var(--c-ink); }
+.ui .lpc-root .lp-split .muted.small { margin-left: 10%; font-style: italic; }
+.ui .lpc-root .lp-list { gap: 0; margin-top: 26px; border-top: 1px solid var(--c-ink); }
+.ui .lpc-root .lp-list li { padding: 12px 0; border-bottom: 1px solid var(--c-pencil); font-size: .98rem; }
+
+/* numbers + features: one ruled table */
+.ui .lpc-root .lp-numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin-top: 28px; border: 2px solid var(--c-ink); }
+.ui .lpc-root .lp-numbers > div { padding: 20px 22px; border-right: 1px solid var(--c-ink); gap: 8px; }
+.ui .lpc-root .lp-numbers > div:last-child { border-right: 0; }
+.ui .lpc-root .anvil-role-lp-num, .ui .lpc-root .anvil-role-lp-num .anvil-label-text { font: 700 clamp(2rem, 4vw, 3.2rem)/1 var(--lpc-mono); color: var(--c-ink); letter-spacing: -.04em; }
+.ui .lpc-root .lp-numbers span { color: var(--c-muted); font-size: .84rem; text-transform: uppercase; letter-spacing: .06em; }
+.ui .lpc-root .lp-feats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--c-ink); border-left: 1px solid var(--c-ink); }
+.ui .lpc-root .lp-feature { display: block; padding: 22px 20px 26px; border: 0; border-right: 1px solid var(--c-ink); border-bottom: 1px solid var(--c-ink); transition: background 140ms; }
+.ui .lpc-root .lp-feature:hover { background: var(--c-surface-2); }
+.ui .lpc-root .lp-feature .ic { display: block; width: 22px; height: 22px; margin: 0 0 18px; color: var(--c-ink); }
+.ui .lpc-root .lp-feature h3 { font: 700 1rem/1.25 var(--lpc-mono); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 8px; }
+.ui .lpc-root .lp-feature p { color: var(--c-muted); font-size: .9rem; line-height: 1.55; }
+
+/* questions: numbered script notes */
+.ui .lpc-root .lp-head.c { text-align: left; margin: 0 0 28px; }
+.ui .lpc-root .lp-faq { max-width: none; gap: 0; border-top: 2px solid var(--c-ink); counter-reset: q; }
+.ui .lpc-root .lp-faq details { background: none; border: 0; border-bottom: 1px solid var(--c-ink); border-radius: 0; padding: 0; counter-increment: q; }
+.ui .lpc-root .lp-faq summary { font: 700 1.04rem/1.4 var(--lpc-mono); padding: 18px 0; text-transform: uppercase; letter-spacing: .02em; }
+.ui .lpc-root .lp-faq summary::before { content: "Q" counter(q) "."; flex: none; width: 4ch; color: var(--c-pencil); }
+.ui .lpc-root .lp-faq summary::after { content: "[+]"; color: var(--c-ink); font-size: 1rem; margin-left: auto; }
+.ui .lpc-root .lp-faq details[open] summary::after { content: "[-]"; }
+.ui .lpc-root .lp-faq details[open] { background: var(--c-surface-2); }
+.ui .lpc-root .lp-faq details p { color: var(--c-muted); margin: 0 0 20px 4ch; padding-right: 16px; max-width: 70ch; }
+.ui .lpc-root .lp-faq details[open] summary, .ui .lpc-root .lp-faq details[open] p { padding-left: 12px; }
+
+/* close: FADE OUT on black */
+.ui .lpc-root .lp-band { background: var(--c-night); border-radius: 0; padding: 56px 48px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: end; }
+.ui .lpc-root .lp-band h2 { color: var(--c-night-ink); margin: 0 0 10px; }
+.ui .lpc-root .lp-band p { color: #d1d5db; }
+.ui .lpc-root .lpc-fade { grid-column: 1 / -1; font: 700 clamp(3rem, 11vw, 9rem)/.85 var(--lpc-mono); color: #6b7280; letter-spacing: -.04em; margin: 0 0 8px; }
+.ui .lpc-root .lp-band .ui-btn.primary { background: var(--c-night-ink); color: var(--c-night); border-color: var(--c-night-ink); }
+.ui .lpc-root .lp-band .ui-btn.primary:hover { background: #d1d5db; border-color: #d1d5db; color: #111827; }
+.ui .lpc-root .lp-band .ui-btn.primary span { color: inherit; }
+
+@media (max-width: 980px) {
+  .ui .lpc-root .lp-hero .ui-wrap { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "h1" "copy" "reel"; gap: 0; }
+  .ui .lpc-root .lp-reel { margin-top: 40px; }
+  .ui .lpc-root .lp-feats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ui .lpc-root .lp-split { grid-template-columns: minmax(0, 1fr); }
+  .ui .lpc-root .lp-split > .os-night { max-width: 420px; }
+}
+@media (max-width: 800px) {
+  .ui .lpc-root .ytf .ytf-in { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .ui .lpc-root .ytf .ytf-frame { box-shadow: 6px 6px 0 var(--c-rule); }
+}
+@media (max-width: 640px) {
+  .ui .lpc-root { font-size: 16px; }
+  .ui .lpc-root .lp-hero h1 { font-size: clamp(2rem, 9.6vw, 2.8rem); margin: 28px 0; letter-spacing: -.04em; }
+  .ui .lpc-root .lpc-slug span:nth-child(2) { display: none; }
+  .ui .lpc-root .lp-proof { grid-template-columns: 1fr; }
+  .ui .lpc-root .lp-cta > .ui-btn { width: 100%; }
+  .ui .lpc-root .lp-reel .os-night { padding: 22px 18px 20px 42px; }
+  .ui .lpc-root .lp-reel .os-sprocket { left: 8px; }
+  .ui .lpc-root .lp-reel-act .anvil-role-btn, .ui .lpc-root .lp-reel-act .anvil-role-btn > button { width: 100%; }
+  .ui .lpc-root .lp-section { padding: 52px 0; }
+  .ui .lpc-root .lp-steps li { grid-template-columns: 56px minmax(0, 1fr); gap: 4px 14px; }
+  .ui .lpc-root .lp-steps li::before { font-size: 1.8rem; grid-row: span 2; }
+  .ui .lpc-root .lp-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ui .lpc-root .lp-numbers > div:nth-child(2) { border-right: 0; }
+  .ui .lpc-root .lp-numbers > div:nth-child(-n+2) { border-bottom: 1px solid var(--c-ink); }
+  .ui .lpc-root .lp-feats { grid-template-columns: minmax(0, 1fr); }
+  .ui .lpc-root .lpc-cue { margin-left: 12%; }
+  .ui .lpc-root .lp-quote { margin: 0 4% 12px 6%; }
+  .ui .lpc-root .lp-split .muted.small { margin-left: 6%; }
+  .ui .lpc-root .lp-faq details p { margin-left: 0; }
+  .ui .lpc-root .lp-band { grid-template-columns: minmax(0, 1fr); padding: 36px 22px; }
+  .ui .lpc-root .lp-band .ui-btn { width: 100%; }
+  .ui .lpc-root .lpc-cut { padding: 0 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui .lpc-root .lpc-caret { animation: none; }
+  .ui .lpc-root * { transition: none !important; }
+}
+</style>
+
+    <div class="page-landing lpc-root">
       <section class="lp-hero">
         <div class="ui-wrap">
-          <div>
-            <h1>Write the screenplay <em>you keep putting off.</em></h1>
+          <p class="lpc-slug" aria-hidden="true"><span>Fade in:</span><span>A writer's room for one</span><span>Page 1.</span></p>
+          <h1>Write the screenplay <em>you keep putting off.</em><span class="lpc-caret" aria-hidden="true"></span></h1>
+          <div class="lpc-hero-copy">
             <p class="lp-lead">OScreenplay turns a half-idea into a real script. Pull a story spark and swap any word you don't like, build characters who react like people, line up what happened against what we see, and write properly formatted pages, with a script doctor watching your back.</p>
             <div class="lp-cta" anvil:name="guest_cta">
               <a class="ui-btn primary lg" href="#auth/signup">Start writing, it's free <i class="ic ic-arrow"></i></a>
@@ -40,6 +219,7 @@
         <div class="ui-wrap">
           <div class="ytf-in">
             <div class="ytf-copy">
+              <span class="lpc-num-tag" aria-hidden="true">Insert: the film</span>
               <h2><svg viewBox="0 0 28 20" width="26" height="19" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0033"/><path d="M11.2 5.8v8.4l7.3-4.2z" fill="#fff"/></svg>See OScreenplay in about a minute</h2>
               <p>A short video tour of what OScreenplay does and how it works.</p>
               <a class="ytf-link" href="https://www.youtube.com/watch?v=niJntt5oVNU" target="_blank" rel="noopener">Watch on YouTube &#8599;</a>
@@ -56,7 +236,7 @@
 
       <section class="lp-section" id="how">
         <div class="ui-wrap">
-          <div class="lp-head"><h2>From "what if" to FADE OUT</h2><p>Five rooms, one project. Go in order or jump around; everything stays connected.</p></div>
+          <div class="lp-head"><span class="lpc-num-tag" aria-hidden="true">Five rooms, one project</span><h2>From "what if" to FADE OUT</h2><p>Five rooms, one project. Go in order or jump around; everything stays connected.</p></div>
           <ol class="lp-steps">
             <li><h3>Spark</h3><p>Generate a story abstract. Click any word to swap it, lock the ones you love, and develop it into a project in one click.</p></li>
             <li><h3>Cast</h3><p>Want, need, wound, lie, flaw, fear, and Big Five personality. Ask how each character would react to a betrayal, a windfall, a declaration of love.</p></li>
@@ -66,13 +246,16 @@
           </ol>
         </div>
       </section>
+      <p class="lpc-cut" aria-hidden="true"><span>Cut to:</span></p>
 
       <section class="lp-section">
         <div class="ui-wrap">
           <div class="lp-split">
             <div class="os-night"><div class="lp-wheel"><anvil-component type="OScreenplay.Components.Wheel" name="wheel"></anvil-component></div></div>
             <div>
+              <span class="lpc-num-tag" aria-hidden="true">Eight steps on one wheel</span>
               <h2>The Story Circle, built in</h2>
+              <p class="lpc-cue" aria-hidden="true">Dan Harmon</p>
               <p class="lp-quote">&#8220;A character in a zone of comfort, wants something, enters an unfamiliar situation, adapts to it, gets what they wanted, pays a heavy price for it, returns to their familiar situation, having changed.&#8221;</p>
               <p class="muted small">Dan Harmon's Story Circle, the engine behind every Rick and Morty episode</p>
               <ul class="lp-list">
@@ -84,10 +267,12 @@
           </div>
         </div>
       </section>
+      <p class="lpc-cut" aria-hidden="true"><span>Cut to:</span></p>
 
       <section class="lp-section">
         <div class="ui-wrap">
           <div class="lp-head">
+            <span class="lpc-num-tag" aria-hidden="true">Counted from the library</span>
             <h2>It does the heavy lifting</h2>
             <div class="lp-numbers">
               <div><anvil-component type="Label" name="n_ideas" prop:role='["lp-num"]'></anvil-component><span>ideas in the library</span></div>
@@ -111,7 +296,7 @@
 
       <section class="lp-section">
         <div class="ui-wrap">
-          <div class="lp-head c"><h2>Questions</h2></div>
+          <div class="lp-head c"><span class="lpc-num-tag" aria-hidden="true">Six notes in the margin</span><h2>Questions</h2></div>
           <div class="lp-faq">
             <details><summary>Does it use AI to write?</summary><p>No. Every suggestion comes from rules, story templates and a hand-built library of ideas: archetypes, wounds, flaws, conditions, twists, scene recipes. You do the writing; OScreenplay does the bookkeeping, the formatting and the nagging.</p></details>
             <details><summary>Is it free?</summary><p>Yes. Create as many screenplays and sparks as you like.</p></details>
@@ -126,6 +311,7 @@
       <section class="lp-section">
         <div class="ui-wrap">
           <div class="os-night lp-band">
+            <p class="lpc-fade" aria-hidden="true">FADE OUT.</p>
             <div><h2>Your first scene is three clicks away.</h2><p>Pull a spark, develop it, open the pages. The blank page never stood a chance.</p></div>
             <a class="ui-btn primary lg" anvil:name="band_link" href="#auth/signup"><span anvil:dom-node="band_text">Start writing, it's free</span></a>
           </div>
