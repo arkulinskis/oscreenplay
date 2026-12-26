@@ -35,6 +35,11 @@ around them with an offset instead of whole files.
   `Habits.log_typing`; Desk card = Pages/Home `_draw_habit` + Items/DayFrame from `get_desk(today)["habit"]`; `set_goal`.
   Sprints: `T.sprint` in os-ui.js (workspace), chip in the Pages toolbar.
 - **Replace safety net:** `replaceScript` / `restoreBackup` in the Pages tab keep one earlier version in `doc.pages_backup`.
+- **Saving:** `OS.workspace` in os-ui.js: `P._sync` (base stamp, text at that stamp), `flush / resolve / ask / look / recover`;
+  merge, diff and the device copy (IndexedDB) in os-safety.js; the server refuses a stale `base` in `Projects.save_project`.
+- **Drafts / Readers:** server_code/Drafts.py, Readers.py; the rooms, the reader's page and the voice test in os-rooms.js.
+- **Map:** os-nd.js (`OS.sceneList` rules, `OS.sceneStrip` 3D in ND.stage, `OS.tabs.map`, `OSF.demoStrip` on the landing page).
+- **Files:** os-fdx.js `OS.io` (readFdx refuses DOCTYPE/ENTITY; writeFdx; `project()` builds cast and cards), `OSF.bringScript`.
 <!-- /NOTES -->
 
 ## Pages (`client_code/router.py`)

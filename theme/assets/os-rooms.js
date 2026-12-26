@@ -93,7 +93,7 @@
       UI.busy(btn, T.flush().then(function () {
         if (!T.saved()) throw Object.assign(new Error('Your latest changes aren\'t saved online yet, so the draft would miss them. Try again in a moment.'), { expected: true });
         return UI.apiQuiet('save_draft', T.P.id, label);
-      })).then(function (r) { data.drafts.unshift(r.draft); draw(); UI.toast('Kept: "' + label + '".', 'ok'); }, function (er) { if (!offer(er, 'More than 3 named drafts')) UI.toast(er.message, 'error'); });
+      })).then(function (r) { data.drafts.unshift(r.draft); draw(); UI.toast('Kept: "' + label + '".', 'ok'); }, function (er) { if (!offer(er, 'Keeping more than 3 named drafts')) UI.toast(er.message, 'error'); });
     });
     el.addEventListener('click', function (e) {
       var t;
@@ -172,7 +172,7 @@
     el.addEventListener('submit', function (e) {
       e.preventDefault(); if (!e.target.matches('[data-new]')) return;
       var v = e.target.label.value.trim(), b = e.target.querySelector('button'); if (!v) return;
-      UI.busy(b, saved().then(function () { return UI.apiQuiet('create_reader_link', T.P.id, v); })).then(function (r) { data.links.unshift(r.link); draw(); share(r.link); }, function (er) { if (!offer(er, 'More than one open reader link')) UI.toast(er.message, 'error'); });
+      UI.busy(b, saved().then(function () { return UI.apiQuiet('create_reader_link', T.P.id, v); })).then(function (r) { data.links.unshift(r.link); draw(); share(r.link); }, function (er) { if (!offer(er, 'A second open reader link')) UI.toast(er.message, 'error'); });
     });
     el.addEventListener('change', function (e) { if (e.target.matches('[data-showdone]')) { showDone = e.target.checked; draw(); } });
     el.addEventListener('click', function (e) {

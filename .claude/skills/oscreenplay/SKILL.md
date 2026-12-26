@@ -7,7 +7,7 @@ description: Context, workflow and recipes for OScreenplay (folder OScreenplay-f
 
 **What it is:** a private writer's room for one person writing a screenplay (feature, short, TV pilot, vertical micro-drama).
 Areas: Desk (library), Spark (remixable story abstracts), Ideas (the idea library), Learn (format, structures, Godfather
-masterclass) and the project workspace with six tabs: Overview, Cast, Web, Chronology, Storyline, Pages. No LLM: every
+masterclass) and the project workspace with seven tabs (Overview, Cast, Web, Chronology, Storyline, Map, Pages) and two rooms (Drafts, Readers). No LLM: every
 suggestion comes from the lexicon and rules in the JavaScript engine. An LLM may come later: keep generation behind `OS.*`.
 
 **Where it lives:**
@@ -65,11 +65,15 @@ theme/assets/
   os-studio.js      fields with dice/idea buttons, scene/event/relationship editors (their dialogs are JS: UI.modal)
   os-tabs.js        OS.tabs.overview/cast/web/chronology/storyline/pages = function (el, T); the Pages tab also holds the
                     Export dialog (openExport/printPages), the sprint picker and the replace safety net (replaceScript)
+  os-safety.js      OS.diff, OS.merge (3-way, block by block), OS.safe (unsaved work in IndexedDB). Loads BEFORE os-ui.js
+  os-fdx.js         OS.io: .fdx + Fountain in and out, a script -> a project; OSF.bringScript dialog
+  os-rooms.js       OS.tabs.drafts, OS.tabs.readers, OS.readerPage (#read/<token>), OS.voiceTest
+  os-nd.js          the scene map in 3D: OS.sceneList, OS.sceneStrip, OS.tabs.map, OSF.demoStrip (defer, after nd-stage.js)
   os-read.js        OS.tableRead(T, api): the table read (speechSynthesis, voices, the fixed player bar)
   app.css           tokens, design kit, shared pieces, engine look, project tabs, pages, role layer
 ```
 
-Load order in head_html: app-kit.js, os-ui.js, os-data.js, os-engine.js, os-studio.js, os-tabs.js, os-read.js (the engine
+Load order in head_html: app-kit.js, os-ui.js, os-data.js, os-engine.js, os-studio.js, os-tabs.js, os-read.js, os-fdx.js, os-rooms.js, os-nd.js (the engine
 reads OS.REACT at load). The engine's extra icons live in app-kit.js `UI.ICONS` so icons.css has them.
 
 **The project document** (`projects.doc`, normalised by `OS.normalize`): premise, theme, theme_answer, tone, world, notes,
@@ -106,6 +110,10 @@ hides). Sprints live in the workspace (`T.sprint`: start/stop/active/left/words)
   flush(), sortScenes(), setStructure(), retitle(), readonly, me), call `T.touch()` after every change, return
   `{destroy}`; add a tab link to the Pages/Project template (with a count Label `c_<tab>`), add it to TABS in
   Pages/Project/__init__.py, and to the tests.
+- **Saving rules:** never write `doc` without `base` (the `updated` stamp the window started from); after a change that replaces a lot,
+  call `T.snap('why')` first so Drafts keeps the version before it. `T.saved()` says whether everything is online.
+- **Paid features** ($49 once, `lifetime_config.py`): limits live on the server (`Drafts.FREE_NAMED`, `Readers.FREE_OPEN`), which answers
+  `code: "lifetime"`; os-rooms.js then calls `window.OS_OFFER(feature)`. Writing, exports and automatic copies stay free.
 - **The engine calls the server:** only names in `os_engine.ENGINE_CALLS`; add new ones there.
 - **A new contest check:** add it in `SC.contestCheck` (os-engine.js) as `add(lvl, text)`; use `pg(blockIndex)` for "page N".
 - **Change the page geometry:** `LAY` + `SC.LINES` in os-engine.js and the `.pr-*` rules in app.css must agree (inches vs

@@ -8,6 +8,7 @@ Demo users have is_demo=True and @example.com emails; they can't sign in (no pas
 import copy
 import datetime as dt
 
+import anvil.tables as tables
 from anvil.tables import app_tables
 
 from . import common as C
@@ -28,6 +29,12 @@ def state():
 
 def ensure_loaded():
     """Call from the app's main data callables: loads the demo once, unless an admin removed it."""
+    if state() == "never":
+        _load_first()
+
+
+@tables.in_transaction
+def _load_first():   # two people opening a fresh app at once must not delete each other's samples
     if state() == "never":
         load()
 

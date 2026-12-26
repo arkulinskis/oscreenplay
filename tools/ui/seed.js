@@ -28,7 +28,7 @@
     const pid = r.result.project.id;
     // six invented scenes, one named draft, a reader link with two notes (OS_SERVER = the engine's own bridge)
     const srv = async (name, ...a) => JSON.parse(await window.OS_SERVER(name, JSON.stringify(a), true)).result;
-    const P = r.result.project, N = P.doc.characters.map((c) => String(c.name).split(' ')[0].toUpperCase()), A = N[0] || 'ILZE', B = N[1] || 'TOMS';
+    const P = (await srv('get_project', pid)).project, N = P.doc.characters.map((c) => window.OS.first(c.name).toUpperCase()), A = N[0] || 'ILZE', B = N[1] || 'TOMS';
     const S = (h) => ({ t: 'scene', x: h }), D = (x) => ({ t: 'action', x }), C = (n, x) => [{ t: 'character', x: n }, { t: 'dialogue', x }];
     P.doc.script = [S('INT. NIGHT FERRY - WHEELHOUSE'), D('Rain on glass. ' + A + ' counts the lorries on the car deck below.'), ...C(A, 'Thirteen.'), ...C(B, 'There are twelve on the list.'),
       S('EXT. CAR DECK - RAIN'), D(A + ' walks between the lorries with a torch. One engine is still warm.'), ...C(B, 'Leave it!'), ...C(A, 'You knew --'), ...C(B, 'I said leave it.'), D('He grabs the torch. It smashes.'),

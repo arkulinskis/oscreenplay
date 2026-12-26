@@ -45,7 +45,7 @@ keeps the spark), how it works, the Story Circle wheel, features, FAQ. The **Lea
     outcome, beat, value in/out, characters, events.
   - **Pages:** screenplay editor (scene heading, action, character, parenthetical, dialogue, transition, shot, note). Enter / Tab /
     Ctrl+1-8 / INT. auto-detect; suggestions for character names, headings, transitions, parentheticals; pasting a chunk of script
-    formats it. Draft pages from the cards (all, or only missing scenes), Fountain import/export, page count, runtime, who talks most.
+    formats it. Draft pages from the cards (all, or only missing scenes), Final Draft (.fdx) and Fountain in and out, page count, runtime, who talks most.
     **Replacing the pages** (a fresh draft, or an import's "Replace") asks first, keeps the old pages as an earlier version
     (`doc.pages_backup`), offers Undo, and "Bring them back" restores them later.
     **PDF export:** a dialog with title-page fields (written by, contact, draft label, registration number), presets (standard spec,
@@ -57,7 +57,13 @@ keeps the spark), how it works, the Story Circle wheel, features, FAQ. The **Lea
     **Table read:** the browser's own speech reads the script, one voice per character (auto-cast from the device's voices, pitch
     varied when there are more characters than voices), a narrator for headings and action, "dialogue only", speed 0.8-1.6x,
     previous/next scene, the line being read highlighted. **Sprint:** 10/20/30 minutes with a countdown chip and the words typed,
-    ending in "Cut. 20 minutes, 318 words: about 1½ pages."
+    ending in "Cut. 20 minutes, 318 words: about 1½ pages." **Who said it?** shows the writer's own lines without the names.
+  - **Map:** the script as one strip of paper out of a typewriter, in 3D: width = length, height = tension (rules), tabs = people.
+    Click a scene to write in it, follow a character, read what stands out; the same as a plain list below.
+  - **Drafts:** automatic copies (hourly while writing, before cuts, imports, merges), named drafts, compare line by line, bring back.
+  - **Readers:** private links (`#read/<token>`) to a frozen copy of the pages; readers need no account and leave reactions and
+    notes per scene; close a link at any time.
+  - **Safe saving:** a save from a stale window is refused, merged or asked about; every change also waits on the device until it is online.
 
 **For everyone:** a landing page, sign-up with email and password or Google, feedback through Prepsto ("Submit feedback" in the footer and menu opens its panel),
 and the Privacy & Terms page (footer link, `#legal`).

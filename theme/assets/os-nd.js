@@ -15,7 +15,7 @@
     P.doc.characters.forEach(function (c) {
       var full = String(c.name || '').replace(/["“”][^"“”]*["“”]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase(), nick = (String(c.name || '').match(/["“”]([^"“”]+)["“”]/) || [])[1];
       if (!full) return;
-      [full, OS.first(c.name).toUpperCase(), full.split(' ').pop(), nick && nick.toUpperCase()].forEach(function (k) { if (k && !o[k]) o[k] = c; });
+      [full, OS.first(c.name).toUpperCase(), full.split(' ').pop(), full.split(' ')[0], nick && nick.toUpperCase()].forEach(function (k) { if (k && !o[k]) o[k] = c; });
     });
     return o;
   }
@@ -121,7 +121,7 @@
     var handle = window.ND && ND.stage(el, {
       fov: 30, camera: [0, 6.2, 13], look: [0, 0.6, 0],
       build: function (ctx) {
-        var T = ctx.THREE, R = ctx.renderer, scene = ctx.scene, root = new T.Group(), panels = [], shadow = null, tw = null, born = performance.now() / 1000, dirtyCam = true, rows = 1, span3 = 12;
+        var T = ctx.THREE, R = ctx.renderer, scene = ctx.scene, root = new T.Group(), panels = [], shadow = null, tw = null, born = performance.now() / 1000, dirtyCam = true, seen = false, rows = 1, span3 = 12;
         scene.add(root);
         R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.08;
         R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
@@ -291,6 +291,7 @@
           pick: function (m) { api.select(m.userData.k); if (o.onpick) o.onpick(m.userData.k); },
           resize: function () { var n = el.clientWidth < 620; if (n !== st.narrow) { st.narrow = n; st.from = 0; make(); if (o.onpage) o.onpage(); } dirtyCam = true; },
           frame: function (t, dt) {
+            if (!seen) { seen = true; born = t; }   // the strip rolls out from the first drawn frame, however slow the start
             if (dirtyCam) frameCam();
             var age = ctx.still ? 99 : t - born, typing = age < 2.4;
             panels.forEach(function (p) {

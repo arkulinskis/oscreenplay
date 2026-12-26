@@ -356,7 +356,8 @@
       if (S.inflight) return S.inflight.then(function () { return S.dirty ? flush() : null; });
       if (!S.dirty || P.readonly || S.asking) return Promise.resolve();
       S.dirty = false; S.last = Date.now();
-      status('busy', 'Saving…');
+      var off = navigator.onLine === false, slow = setTimeout(function () { status('busy', 'Slow connection. Kept on this device'); }, 6000);
+      status(off ? 'err' : 'busy', off ? 'Offline. Kept on this device' : 'Saving…'); if (off) clearTimeout(slow);
       P.stats = OS.stats(P);
       if (S.fresh || !P.doc.save_tag || !S.sent[P.doc.save_tag]) P.doc.save_tag = OS.uid('v');   // a retry of the same text keeps its tag
       S.fresh = false;
@@ -367,8 +368,10 @@
       /* the writing habit: words typed in Pages since the last save, and finished sprints (Habits.py on the server) */
       var sentTyped = Math.max(0, Math.round(T.typed || 0)), sentSprints = T.sprints || 0;
       if (sentTyped || sentSprints) { patch.typed = sentTyped; patch.sprint = sentSprints; patch.day = UI.localDay(); }
-      S.inflight = UI.apiQuiet('save_project', P.id, patch).then(function (r) {
-        S.inflight = null;
+      /* a call can hang for ever when the line dies: after half a minute it counts as failed and is sent again
+         (if it did arrive after all, the server's answer carries our tag and nothing is doubled) */
+      S.inflight = Promise.race([UI.apiQuiet('save_project', P.id, patch), new Promise(function (_, no) { setTimeout(function () { no(new Error('no answer')); }, 30000); })]).then(function (r) {
+        clearTimeout(slow); S.inflight = null;
         if (r.conflict) { S.dirty = true; return resolve(r.project); }
         T.typed = Math.max(0, (T.typed || 0) - sentTyped); T.sprints = Math.max(0, (T.sprints || 0) - sentSprints);
         S.base = P.updated = r.updated; S.baseText = text; S.sent = {}; S.told = ''; if (S.snap === snap) S.snap = '';
@@ -376,7 +379,7 @@
         clearTimeout(S.safeTimer); OS.safe.drop(safeKey);
         status('', 'Saved');
       }, function (err) {
-        S.inflight = null; S.dirty = true; keepLocal();
+        clearTimeout(slow); S.inflight = null; S.dirty = true; keepLocal();
         status('err', navigator.onLine === false ? 'Offline. Kept on this device' : S.kept ? 'Not saved online yet. Kept on this device' : 'Not saved. Retrying…');
         clearTimeout(S.timer); S.timer = setTimeout(flush, 8000);
         if (err && err.expected) { if (S.told !== err.message && navigator.onLine !== false) UI.toast(err.message, 'error'); S.told = err.message; } else console.warn(err);
@@ -421,13 +424,15 @@
     function ask(theirs, clashes) {
       if (S.asking) return Promise.resolve();
       S.asking = true; status('err', 'Two versions: choose one');
-      function line(o, when) { var sc = o.doc.script; return '<b>' + UI.plural(OS.script.words(sc), 'word') + ', ' + OS.script.pages(sc) + ' pp</b><span>' + esc(when) + '</span>'; }
+      var d = OS.diff(P.doc.script, theirs.doc.script).filter(function (x) { return x[0] !== '='; }), a = d.filter(function (x) { return x[0] === '-'; })[0], b = d.filter(function (x) { return x[0] === '+'; })[0];
+      function said(blk) { return blk && blk.x ? '<q>' + esc(blk.x.length > 110 ? '…' + blk.x.slice(-108) : blk.x) + '</q>' : ''; }   // the first line that differs, so the two can be told apart
+      function line(o, when, blk) { var sc = o.doc.script; return '<b>' + UI.plural(OS.script.words(sc), 'word') + ', ' + OS.script.pages(sc) + ' pp</b><span>' + esc(when) + '</span>' + said(blk); }
       return new Promise(function (done) {
         var chosen = false;
         var m = UI.modal('<h2>Two versions of this screenplay</h2><p>Another window or device saved changes while you were writing here, and both changed ' + esc(clashes.slice(0, 3).join(', ')) +
           '. Pick the one to carry on with. <b>The other one is kept in Drafts</b>, so nothing is lost.</p><div class="sf-two">' +
-          '<button type="button" class="sf-pick" data-keep="mine"><i>This window</i>' + line({ doc: P.doc }, 'What you see behind this message') + '</button>' +
-          '<button type="button" class="sf-pick" data-keep="theirs"><i>The other window</i>' + line(theirs, 'Saved ' + UI.ago(theirs.updated)) + '</button></div>',
+          '<button type="button" class="sf-pick" data-keep="mine"><i>This window</i>' + line({ doc: P.doc }, 'What you see behind this message', a && P.doc.script[a[1]]) + '</button>' +
+          '<button type="button" class="sf-pick" data-keep="theirs"><i>The other window</i>' + line(theirs, 'Saved ' + UI.ago(theirs.updated), b && theirs.doc.script[b[2]]) + '</button></div>',
         { onclose: function () { S.asking = false; if (!chosen) status('err', 'Not saved: two versions'); done(); } });
         m.el.addEventListener('click', function (e) {
           var b = e.target.closest('[data-keep]'); if (!b) return;
@@ -481,6 +486,7 @@
       });
     }
     function online() { if (S.dirty) flush(); }
+    function offline() { if (S.dirty || S.inflight) status('err', 'Offline. Kept on this device'); }
     function seen() { if (!document.hidden) look(); else if (S.dirty) flush(); }
     function refreshBar() {
       if (dead) return;
@@ -590,7 +596,7 @@
       setStructure: function (k) { if (k === P.structure) return; OS.remapBeats(P.doc.scenes, P.structure, k); P.structure = k; sortScenes(); touch(); },
       retitle: function () { try { hooks.retitle(P.title || ''); } catch (e) { console.error(e); } refreshBar(); } };
     window.addEventListener('beforeunload', warn);
-    window.addEventListener('online', online);
+    window.addEventListener('online', online); window.addEventListener('offline', offline);
     window.addEventListener('focus', seen);
     document.addEventListener('visibilitychange', seen);
     refreshBar();
@@ -605,7 +611,7 @@
         clearInterval(sprintTimer); sprint = null;
         try { if (audio && audio.close) audio.close(); } catch (e) {}
         window.removeEventListener('beforeunload', warn);
-        window.removeEventListener('online', online);
+        window.removeEventListener('online', online); window.removeEventListener('offline', offline);
         window.removeEventListener('focus', seen);
         document.removeEventListener('visibilitychange', seen);
         clearTimeout(barTimer);

@@ -105,6 +105,14 @@ class Project(ProjectTemplate):
             link.classes["on"] = k == tab
             state.set_attr(link, "href", router.href("project", self.pid, k))
             state.set_attr(link, "aria-current", "page" if k == tab else "false")
+        window.setTimeout(self._show_tab, 60)
+
+    def _show_tab(self):
+        """On a phone the tab menu scrolls sideways: bring the open tab into view (the page itself doesn't move)."""
+        bar = window.document.querySelector(".pj-tabs")
+        on = bar.querySelector("a.on") if bar else None
+        if on:
+            bar.scrollLeft = on.offsetLeft - bar.offsetLeft - 40
 
     def tab_click(self, event):
         event.preventDefault()

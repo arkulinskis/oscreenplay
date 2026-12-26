@@ -34,9 +34,9 @@
     var v = String(vp || '').trim(), m = v.match(/^(wants|needs|tries|decides|sets out|vows|plans|promises|is determined|hopes) to (.*)$/);
     return m ? m[2] : OS.base(v);
   };
-  OS.first = function (name) {   // first name, skipping titles: "Sgt. Ada Moreno" -> "Ada"
+  OS.first = function (name) {   // first name, skipping titles: "Sgt. Ada Moreno" -> "Ada", "The Bookmaker" -> "Bookmaker"
     var p = String(name || '').replace(/"[^"]*"/g, ' ').trim().split(/\s+/);
-    while (p.length > 1 && /^(sgt|dr|mr|mrs|ms|mx|count|countess|lady|lord|sir|father|sister|mother|captain|capt|det|officer|prof|uncle|aunt)\.?$/i.test(p[0])) p.shift();
+    while (p.length > 1 && /^(the|sgt|dr|mr|mrs|ms|mx|count|countess|lady|lord|sir|father|sister|mother|captain|capt|det|officer|prof|uncle|aunt)\.?$/i.test(p[0])) p.shift();
     return p[0] || String(name || '');
   };
   OS.words = function (s) { return String(s || '').trim().split(/\s+/).filter(Boolean).length; };
