@@ -392,7 +392,7 @@
     function underHtml() {
       var lines = SC.characterLines(blocks()), names = Object.keys(lines).sort(function (a, b) { return lines[b].words - lines[a].words; }).slice(0, 8);
       return '<div class="ui-card"><h3>Who talks</h3>' + (names.length ? '<table>' + names.map(function (n) { return '<tr><td>' + esc(n) + '</td><td>' + UI.plural(lines[n].lines, 'line') + ' · ' + lines[n].words + ' words</td></tr>'; }).join('') + '</table>'
-        : '<p class="muted small">No dialogue yet.</p>') + '</div><div class="ui-card"><h3>Keys</h3><table><tr><td>Next element</td><td>Enter</td></tr><tr><td>Change element</td><td>Tab, or Enter on an empty line</td></tr>' +
+        : '<p class="muted small">No dialogue yet.</p>') + (names.length > 1 ? '<button type="button" class="ui-btn sm" data-voices style="margin-top:12px">' + UI.icon('mask') + 'Who said it? Test the voices</button>' : '') + '</div><div class="ui-card"><h3>Keys</h3><table><tr><td>Next element</td><td>Enter</td></tr><tr><td>Change element</td><td>Tab, or Enter on an empty line</td></tr>' +
         '<tr><td>Scene heading</td><td>type INT. or EXT.</td></tr><tr><td>Element by number</td><td>Ctrl + 1 to 8</td></tr><tr><td>Notes (not printed)</td><td>Ctrl + 8</td></tr></table></div>';
     }
     function suggHtml() {
@@ -430,7 +430,7 @@
         return '<button type="button" data-type="' + t[0] + '" class="' + (b && b.t === t[0] ? 'on' : '') + '" title="' + esc(t[1]) + ' (Ctrl+' + (i + 1) + ')">' + esc(t[2]) + '</button>';
       }).join('') + '</div><span class="grow"></span>' + sprintHtml() +
         (canRead ? tool('data-read', 'volume', 'Table read', ' aria-pressed="' + (reader && reader.isOpen() ? 'true' : 'false') + '"') : '') +
-        tool('data-draft', 'wand', 'Draft from cards') + tool('data-import', 'upload', 'Import') + tool('data-export', 'download', 'Fountain') + tool('data-print', 'print', 'PDF');
+        tool('data-draft', 'wand', 'Draft from cards') + tool('data-import', 'upload', 'Import') + tool('data-export', 'download', 'Save a file') + tool('data-print', 'print', 'PDF');
     }
     var WHY = { draft: 'before a fresh draft replaced them', 'import': 'before an import replaced them', restore: 'the ones you switched away from' };
     function backupHtml() {
@@ -444,7 +444,7 @@
        the project), the toast offers Undo, and the notice above the page can bring them back later. */
     function replaceScript(next, why, msg) {
       if (doc.script.length) doc.pages_backup = { at: new Date().toISOString(), why: why, script: JSON.parse(JSON.stringify(doc.script)) };
-      doc.script = next; cur = -1;
+      doc.script = next; cur = -1; T.snap(why);
       T.touch(); draw();
       UI.toast(msg, 'ok', doc.pages_backup ? { label: 'Undo', run: restoreBackup } : null);
     }
@@ -454,7 +454,7 @@
       var now = doc.script;
       doc.script = bk.script; cur = -1;
       doc.pages_backup = now.length ? { at: new Date().toISOString(), why: 'restore', script: now } : null;
-      T.touch(); draw();
+      T.snap('restore'); T.touch(); draw();
       UI.toast('The earlier pages are back.' + (doc.pages_backup ? ' The others are kept, so you can switch again.' : ''), 'ok');
     }
     function confirmReplace() {
@@ -468,7 +468,7 @@
         '<div class="pg-layout"><nav class="pg-side ui-card" data-side>' + sideHtml() + '</nav><div><div class="pg-paper os-paper" data-paper>' +
         '<div class="pg-titlepage"><b>' + esc(T.P.title || 'Untitled') + '</b>' + (tinfo.blind ? '<span class="pg-blind">blind read: no name on any page</span>' : 'written by<br>' + esc(tinfo.by)) + '</div>' +
         (B.length ? B.map(blockHtml).join('') : '<div class="pg-blank"><h3>The blank page, defeated.</h3><p>' + (doc.scenes.length ? 'You have ' + UI.plural(doc.scenes.length, 'scene card') + '. Turn them into a first draft: headings, action, the characters in each scene, and notes with each goal and conflict.' : 'Start typing, or add scene cards in the Storyline first and draft from them.') + '</p>' +
-          '<div class="ui-row" style="justify-content:center">' + (doc.scenes.length ? '<button class="ui-btn primary" data-draft>' + UI.icon('wand') + 'Draft from my cards</button>' : '') + '<button class="ui-btn" data-start>' + UI.icon('edit') + 'Start writing</button><button class="ui-btn" data-import>' + UI.icon('upload') + 'Import Fountain</button></div></div>') +
+          '<div class="ui-row" style="justify-content:center">' + (doc.scenes.length ? '<button class="ui-btn primary" data-draft>' + UI.icon('wand') + 'Draft from my cards</button>' : '') + '<button class="ui-btn" data-start>' + UI.icon('edit') + 'Start writing</button><button class="ui-btn" data-import>' + UI.icon('upload') + 'Import a script</button></div></div>') +
         '</div><div class="pg-stat" style="max-width:720px;margin:10px auto 0" data-stats>' + statsHtml() + '</div><div class="pg-under" data-under>' + underHtml() + '</div></div></div>';
       if (focusIndex != null) { var n = el.querySelector('[data-i="' + focusIndex + '"]'); if (n) setCaret(n, focusOff == null ? textOf(n).length : focusOff); }
     }
@@ -596,17 +596,19 @@
         return;
       }
       if (e.target.closest('[data-import]')) {
-        var im = UI.modal('<h2>Import a screenplay</h2><p class="muted">Paste Fountain or plain screenplay text, or open a .fountain or .txt file. Final Draft, Highland, WriterDuet and Fade In can all export Fountain.</p>' +
-          '<input type="file" accept=".fountain,.txt,.spmd,text/plain" data-file><textarea data-src rows="10" placeholder="INT. KITCHEN - NIGHT&#10;&#10;She pours two cups. Only drinks one.&#10;&#10;NORA&#10;You\'re late."></textarea>' +
+        var im = UI.modal('<h2>Import a screenplay</h2><p class="muted">Open a Final Draft (.fdx), Fountain or text file, or paste screenplay text below.</p>' +
+          '<input type="file" accept=".fdx,.fountain,.txt,.spmd,text/plain" data-file><div data-found aria-live="polite"></div><textarea data-src rows="10" placeholder="INT. KITCHEN - NIGHT&#10;&#10;She pours two cups. Only drinks one.&#10;&#10;NORA&#10;You\'re late."></textarea>' +
           '<div class="ui-row end" style="margin-top:12px"><button class="ui-btn ghost" data-close>Cancel</button>' + (doc.script.length ? '<button class="ui-btn" data-imp="append">Add at the end</button>' : '') + '<button class="ui-btn primary" data-imp="replace">' + (doc.script.length ? 'Replace the pages' : 'Import') + '</button></div>', { wide: true });
+        var filed = null;
         im.el.querySelector('[data-file]').addEventListener('change', function (ev) {
-          var f = ev.target.files[0]; if (!f) return;
-          if (f.size > 2000000) { UI.toast('That file is too big (2 MB at most).', 'error'); return; }
-          var rd = new FileReader(); rd.onload = function () { im.el.querySelector('[data-src]').value = rd.result; }; rd.readAsText(f);
+          var f = ev.target.files[0], box = im.el.querySelector('[data-found]'), src = im.el.querySelector('[data-src]'); if (!f) return;
+          filed = null; src.hidden = false;
+          OS.io.readFile(f).then(function (r) { filed = r.blocks; src.hidden = true; box.innerHTML = '<div class="io-found"><h3>' + esc(r.name) + '</h3><p>' + OS.io.facts(r).map(esc).join('<br>') + '</p></div>'; },
+            function (e) { box.innerHTML = '<p class="io-bad">' + UI.icon('info') + '<span>' + esc(e.expected ? e.message : 'That file could not be read.') + '</span></p>'; if (!e.expected) console.warn(e); });
         });
         im.el.addEventListener('click', function (ev) {
           var d = ev.target.closest('[data-imp]'); if (!d) return;
-          var parsed = SC.parseFountain(im.el.querySelector('[data-src]').value);
+          var parsed = filed ? filed.map(function (x) { return { t: x.t, x: x.x }; }) : SC.parseFountain(im.el.querySelector('[data-src]').value);
           if (!parsed.length) { UI.toast('Nothing to import there.', 'error'); return; }
           if (d.getAttribute('data-imp') === 'append') { doc.script.push.apply(doc.script, parsed); T.touch(); im.close(); draw(); UI.toast('Imported ' + UI.plural(parsed.length, 'element') + '.', 'ok'); return; }
           if (!doc.script.length) { replaceScript(parsed, 'import', 'Imported ' + UI.plural(parsed.length, 'element') + '.'); im.close(); return; }
@@ -619,14 +621,18 @@
         return;
       }
       if (e.target.closest('[data-export]')) {
-        var txt = SC.fountain(T.P, T.readonly ? T.P.author : (T.me && T.me.name)), name = (T.P.title || 'screenplay').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'screenplay';
-        try {
-          var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = name + '.fountain';
-          document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-          UI.toast('Downloaded ' + name + '.fountain', 'ok');
-        } catch (err) { UI.modal('<h2>Your screenplay as Fountain</h2><textarea rows="16" style="font-family:var(--font-script)">' + esc(txt) + '</textarea>'); }
+        var sv = UI.modal('<h2>Save the pages as a file</h2><p class="muted">For another writing program, a co-writer, or your own archive. Both are free and complete, notes included.</p><div class="ui-stack">' +
+          '<button type="button" class="ui-btn block" data-as="fdx">' + UI.icon('download') + 'Final Draft (.fdx)</button><button type="button" class="ui-btn block" data-as="fountain">' + UI.icon('download') + 'Fountain (.fountain), plain text any editor opens</button></div>' +
+          '<p class="fine-print" style="margin-top:14px">For reading or sending in, use PDF.</p>');
+        sv.el.addEventListener('click', function (ev) {
+          var as = ev.target.closest('[data-as]'); if (!as) return;
+          var by = T.readonly ? T.P.author : (T.me && T.me.name);
+          if (as.getAttribute('data-as') === 'fdx') OS.io.save(T.P.title, OS.io.writeFdx(T.P, by), 'fdx', 'application/xml'); else OS.io.save(T.P.title, SC.fountain(T.P, by), 'fountain', 'text/plain');
+          sv.close();
+        });
         return;
       }
+      if (e.target.closest('[data-voices]')) { OS.voiceTest(T); return; }
       if (e.target.closest('[data-print]')) { openExport(); return; }
       if (e.target.closest('[data-restore]')) { restoreBackup(); return; }
       if (e.target.closest('[data-read]')) {
@@ -739,7 +745,22 @@
     }
 
     draw();
-    return { destroy: function () { clearTimeout(statTimer); if (reader) reader.destroy(); reader = null; T.onSprint = null; } };
+    if (T.sub && /^\d+$/.test(T.sub)) { var goTo = el.querySelector('[data-i="' + T.sub + '"]'); T.sub = null; if (goTo) setTimeout(function () { goTo.scrollIntoView({ block: 'center' }); setCaret(goTo, textOf(goTo).length); }, 60); }
+    return {
+      destroy: function () { clearTimeout(statTimer); if (reader) reader.destroy(); reader = null; T.onSprint = null; },
+      /* where the writer is typing, and back to that line after a newer version was drawn (the line may have moved) */
+      spot: function () {
+        var n = document.activeElement && el.contains(document.activeElement) ? document.activeElement.closest('.pg-b') : null, b = n && blocks()[+n.getAttribute('data-i')];
+        return b ? { i: +n.getAttribute('data-i'), t: b.t, x: b.x, off: caret(n).start, top: n.getBoundingClientRect().top } : { y: window.scrollY };
+      },
+      back: function (s) {
+        if (s.i == null) { window.scrollTo(0, s.y); return; }
+        var best = -1;
+        blocks().forEach(function (b, i) { if (b.t === s.t && b.x === s.x && (best < 0 || Math.abs(i - s.i) < Math.abs(best - s.i))) best = i; });
+        var n = el.querySelector('[data-i="' + (best < 0 ? Math.min(s.i, blocks().length - 1) : best) + '"]');
+        if (n) { setCaret(n, Math.min(s.off, textOf(n).length)); window.scrollBy(0, n.getBoundingClientRect().top - s.top); }
+      }
+    };
   };
 })();
 

@@ -26,7 +26,25 @@
     const r = JSON.parse(await window.OS_SERVER('create_project', JSON.stringify([JSON.parse(window.OSF.sparkSeed(st, 'feature'))]), true));
     await window.OS_SERVER('save_spark', window.OSF.sparkSaveArgs(window.OSF.reelState()), true);
     const pid = r.result.project.id;
-    window.SEED = { home: '#home', project: '#project/' + encodeURIComponent(pid) };
+    // six invented scenes, one named draft, a reader link with two notes (OS_SERVER = the engine's own bridge)
+    const srv = async (name, ...a) => JSON.parse(await window.OS_SERVER(name, JSON.stringify(a), true)).result;
+    const P = r.result.project, N = P.doc.characters.map((c) => String(c.name).split(' ')[0].toUpperCase()), A = N[0] || 'ILZE', B = N[1] || 'TOMS';
+    const S = (h) => ({ t: 'scene', x: h }), D = (x) => ({ t: 'action', x }), C = (n, x) => [{ t: 'character', x: n }, { t: 'dialogue', x }];
+    P.doc.script = [S('INT. NIGHT FERRY - WHEELHOUSE'), D('Rain on glass. ' + A + ' counts the lorries on the car deck below.'), ...C(A, 'Thirteen.'), ...C(B, 'There are twelve on the list.'),
+      S('EXT. CAR DECK - RAIN'), D(A + ' walks between the lorries with a torch. One engine is still warm.'), ...C(B, 'Leave it!'), ...C(A, 'You knew --'), ...C(B, 'I said leave it.'), D('He grabs the torch. It smashes.'),
+      S('INT. CANTEEN'), D('Bad coffee, good light.'), ...C(B, 'When we were kids you counted stairs.'), ...C(A, 'There were always more going down.'), D('Neither of them drinks.'),
+      S('INT. ENGINE ROOM'), D('Noise like a train that never arrives. ' + A + ' writes a number on her hand.'),
+      S('INT. WHEELHOUSE - STORM'), D('Glass breaks. The deck lights die one by one.'), ...C(A, 'Tell me who is in it!'), ...C(B, 'Nobody.'), ...C(A, 'Tell me!'), ...C(B, 'My brother.'),
+      S('EXT. HARBOUR - DAWN'), D('Thirteen lorries roll off. ' + A + ' writes twelve.')];
+    const s1 = await srv('save_project', pid, { doc: P.doc, base: P.updated });
+    await srv('save_draft', pid, 'Before the storm scene');
+    P.doc.script[1].x = 'Rain on glass. ' + A + ' counts the lorries again.';
+    await srv('save_project', pid, { doc: P.doc, base: s1.updated });
+    const link = (await srv('create_reader_link', pid, 'Maya, writing group')).link;
+    await srv('add_reader_note', link.token, 'seedreader0123456789', { scene: 5, kind: 'love', name: 'Maya' });
+    await srv('add_reader_note', link.token, 'seedreader0123456789', { scene: 3, kind: 'note', text: 'I wanted to know about the stairs sooner.', line: 'There were always more going down.', name: 'Maya' });
+    const at = '#project/' + encodeURIComponent(pid);
+    window.SEED = { home: '#home', project: at, map: at + '/map', pages: at + '/pages', drafts: at + '/drafts', readers: at + '/readers', read: '#read/' + link.token };
     window.UI_READY = false; location.hash = '#profile';  // leave the Desk, so its screenshot loads fresh with the new screenplay
     await until(() => window.UI_READY && location.hash === '#profile', 'profile');
     return window.SEED;

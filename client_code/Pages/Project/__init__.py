@@ -7,18 +7,19 @@ from anvil.js import window
 from ._anvil_designer import ProjectTemplate
 from ... import os_engine, router, state
 
-TABS = ["overview", "cast", "web", "chronology", "storyline", "pages"]
+TABS = ["overview", "cast", "web", "chronology", "storyline", "map", "pages"]
+ROOMS = ["drafts", "readers"]          # opened from the bar, not from the tab menu
 
 
 class Project(ProjectTemplate):
     """#project/<id>/<tab>/<sub>: the workspace for one screenplay. The bar (title, autosave state, readiness), the
-    sample banner and the tab menu are Python; the six tabs are the engine's editors (Components/Workspace), which keep
+    sample banner and the tab menu are Python; the tabs and the two rooms (Drafts, Readers) are the engine's editors (Components/Workspace), which keep
     the project in memory (OS.cache: switching tabs or coming back never re-fetches) and autosave the whole document."""
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
         self.pid = args[0] if args else ""
-        self.tab = args[1] if len(args) > 1 and args[1] in TABS else "overview"
+        self.tab = args[1] if len(args) > 1 and args[1] in TABS + ROOMS else "overview"
         self.sub = args[2] if len(args) > 2 else ""
         self.shell.visible, self.missing.visible, self.loading.visible = False, False, True
         self.project = os_engine.NULL
@@ -96,6 +97,11 @@ class Project(ProjectTemplate):
     def _mark(self, tab):
         for k in TABS:
             link = getattr(self, "t_" + k)
+            link.classes["on"] = k == tab
+            state.set_attr(link, "href", router.href("project", self.pid, k))
+            state.set_attr(link, "aria-current", "page" if k == tab else "false")
+        for k in ROOMS:
+            link = getattr(self, "r_" + k)
             link.classes["on"] = k == tab
             state.set_attr(link, "href", router.href("project", self.pid, k))
             state.set_attr(link, "aria-current", "page" if k == tab else "false")

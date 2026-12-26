@@ -30,7 +30,10 @@ def obj(**values):
 
 
 ENGINE_CALLS = {"save_project", "duplicate_project", "delete_project", "get_project", "create_project",
-                "list_sparks", "save_spark", "delete_spark", "get_desk"}
+                "list_sparks", "save_spark", "delete_spark", "get_desk", "project_stamp",
+                "list_drafts", "save_draft", "keep_copy", "get_draft", "rename_draft", "delete_draft",
+                "list_readers", "create_reader_link", "refresh_reader_link", "close_reader_link", "set_note_done", "delete_note",
+                "open_reader", "add_reader_note", "delete_reader_note"}
 
 
 def server_bridge(fn, args_json, quiet=False):
@@ -46,7 +49,7 @@ def server_bridge(fn, args_json, quiet=False):
     except Exception as e:
         return json.dumps({"error": str(e) or "That didn't work.", "expected": False})
     if isinstance(r, dict) and r.get("ok") is False:
-        return json.dumps({"error": r.get("error") or "That didn't work.", "expected": True})
+        return json.dumps({"error": r.get("error") or "That didn't work.", "expected": True, "code": r.get("code") or ""})
     return json.dumps({"result": r})
 
 

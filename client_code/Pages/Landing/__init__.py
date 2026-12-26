@@ -4,7 +4,7 @@ from anvil import *
 from anvil.js import window
 
 from ._anvil_designer import LandingTemplate
-from ... import os_engine, router, state
+from ... import lifetime, os_engine, router, state
 
 
 class Landing(LandingTemplate):
@@ -22,9 +22,30 @@ class Landing(LandingTemplate):
         self.st = window.OSF.reelState()
         self.reel.attach(self.st, self._changed)
         self.wheel.night, self.wheel.labels = True, True
+        self.strip = os_engine.NULL
         n = os_engine.data("numbers")
         self.n_ideas.text, self.n_react.text = str(n["ideas"]), str(n["reactions"])
         self.n_struct.text, self.n_rel.text = str(n["structures"]), str(n["relations"])
+
+    @handle("", "show")
+    def form_show(self, **event_args):
+        if self.strip is None:
+            self.strip = window.OSF.demoStrip(self.dom_nodes["strip"], self.dom_nodes["strip_says"], self.dom_nodes["strip_nav"])
+        window.setTimeout(self._price, 0)   # after the page is up: the price is asked from the server
+
+    def _price(self):
+        s = lifetime.status()
+        if s.get("gate") and "free_text" in self.dom_nodes:
+            self.dom_nodes["free_text"].textContent = (
+                "Writing is free: as many screenplays and sparks as you like, clean PDF with no watermark, Final Draft and Fountain "
+                "files, automatic copies, three named drafts and one reader link. Unlimited named drafts and reader links cost "
+                "%s once. No subscription." % s.get("price", ""))
+
+    @handle("", "hide")
+    def form_hide(self, **event_args):
+        if self.strip is not None:
+            self.strip.dispose()
+            self.strip = os_engine.NULL
 
     def _changed(self, slot):
         self.reel.draw(slot)

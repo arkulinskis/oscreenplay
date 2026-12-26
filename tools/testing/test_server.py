@@ -171,7 +171,8 @@ d = ok(call("list_drafts", w["id"]))
 assert [x["why"] for x in d["drafts"]] == ["session"] and d["limit"] == 60, d
 u2 = ok(call("save_project", w["id"], {"doc": {"script": script(3)}, "base": u1}))["updated"]
 d = ok(call("list_drafts", w["id"]))["drafts"]
-assert d[0]["why"] == "cut" and len(ok(call("get_draft", d[0]["id"]))["doc"]["script"]) == 62, "the pages before the cut are kept"
+d = [x for x in d if x["why"] == "cut"]   # (copies made within one clock tick have no order)
+assert len(d) == 1 and len(ok(call("get_draft", d[0]["id"]))["doc"]["script"]) == 62, "the pages before the cut are kept"
 ok(call("save_project", w["id"], {"doc": {"script": script(4), "pages_backup": {"script": script(9)}}, "base": u2, "snap": "draft"}))
 d = ok(call("list_drafts", w["id"]))["drafts"]
 d = [x for x in d if x["why"] == "draft"]

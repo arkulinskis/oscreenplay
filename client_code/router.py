@@ -20,6 +20,7 @@ PAGES = {
     "ideas": ("user", "Ideas"),
     "learn": (None, "Learn screenwriting"),
     "project": ("user", "Project"),
+    "read": (None, "Pages to read"),
     "profile": ("user", "Your profile"),
     "admin": ("admin", "Admin"),
 }
@@ -51,6 +52,9 @@ def _form(name):
     if name == "project":
         from .Pages.Project import Project
         return Project
+    if name == "read":
+        from .Pages.Read import Read
+        return Read
     if name == "profile":
         from .Pages.Profile import Profile
         return Profile

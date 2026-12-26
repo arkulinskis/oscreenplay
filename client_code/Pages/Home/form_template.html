@@ -8,10 +8,12 @@
           <p class="muted" anvil:dom-node="sub"></p>
         </div>
         <div class="ui-row">
+          <button type="button" class="ui-btn" anvil:on-dom:click="self.bring_click"><i class="ic ic-upload"></i>Bring a script</button>
           <a class="ui-btn" href="#spark"><i class="ic ic-sparkle"></i>Pull a spark</a>
           <anvil-component type="Button" name="new_button" prop:text="New screenplay" prop:role='["btn", "btn-primary", "ic-plus"]'></anvil-component>
         </div>
       </div>
+      <p class="dk-notes" anvil:name="notes_line"><i class="ic ic-chat"></i><span anvil:dom-node="notes_text"></span><a class="ui-btn sm" anvil:name="notes_link" href="#home">Read them</a></p>
       <div class="dk-top">
         <div class="os-night dk-prompt">
           <div><p class="os-label">Tonight's prompt · a five-minute warm-up</p><anvil-component type="Label" name="prompt" prop:role='["dk-quote"]'></anvil-component></div>
@@ -29,10 +31,11 @@
         </div>
         <div class="ui-card dk-continue dk-start" anvil:name="start_card">
           <div>
-            <h2 class="dk-h3">Three ways in</h2>
+            <h2 class="dk-h3">Four ways in</h2>
             <ul class="lp-list">
               <li><i class="ic ic-sparkle"></i><span><b>Spark</b>: generate a story and develop it into a project in one click.</span></li>
               <li><i class="ic ic-layers"></i><span><b>Structure</b>: start with a card for every beat of a classic structure.</span></li>
+              <li><i class="ic ic-upload"></i><span><b>Bring</b>: open a Final Draft or Fountain file and carry on from there.</span></li>
               <li><i class="ic ic-film"></i><span><b>Study</b>: open a sample below and see how a finished project fits together.</span></li>
             </ul>
           </div>

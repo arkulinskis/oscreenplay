@@ -40,7 +40,9 @@ def _pages(project, me):
     doc = project["doc"] or {}
     script = [{"t": str(b.get("t") or "action"), "x": str(b.get("x") or "")} for b in Drafts.script_of(doc)
               if b.get("t") != "note" and str(b.get("x") or "").strip()]
-    tp = doc.get("title_page") if isinstance(doc.get("title_page"), dict) else {}
+    tp = doc.get("title_page")
+    if not isinstance(tp, dict):
+        tp = {}
     blind = bool(tp.get("blind"))
     by = "" if blind else C.text(tp.get("by") if tp.get("by") is not None else C.name_of(me), 120)
     return {"title": project["title"] or "Untitled", "by": by, "script": script}

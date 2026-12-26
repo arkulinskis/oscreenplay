@@ -52,6 +52,7 @@ class Home(HomeTemplate):
         self.prompt.text = window.OSF.prompt(False)
         self.dom_nodes["ideas_line"].textContent = "%s archetypes, wounds, twists, scene recipes" % window.OSF.ideaCount()
         self.posters_panel.add_event_handler("x-new", self._new)
+        self.notes_line.visible = False
         self._load()
 
     def _load(self, **event_args):
@@ -72,6 +73,14 @@ class Home(HomeTemplate):
             self.dom_nodes["last_next"].textContent = next_step(last.get("stats"))
             state.set_attr(self.last_open, "href", router.href("project", last["id"]))
         self.last_id = last["id"] if last else ""
+        waiting = d.get("reader_notes") or []
+        self.notes_line.visible = bool(waiting)
+        if waiting:
+            first = waiting[0]
+            more = sum(w["n"] for w in waiting[1:])
+            self.dom_nodes["notes_text"].textContent = '%s on "%s"%s.' % (
+                state.plural(first["n"], "new reader note"), first["title"], " and %d on other scripts" % more if more else "")
+            state.set_attr(self.notes_link, "href", router.href("project", first["id"], "readers"))
         self._draw_habit(d.get("habit"))
         self.posters_panel.items = [{"new": True}] + projects
         self.samples_sec.visible = bool(d["samples"])
@@ -143,6 +152,9 @@ class Home(HomeTemplate):
     @handle("new_button", "click")
     def new_button_click(self, **event_args):
         self._new()
+
+    def bring_click(self, event):
+        window.OSF.bringScript(lambda pid: router.go("project", pid, "map"))
 
     def _new(self, **event_args):
         from ...Dialogs.NewProject import NewProject

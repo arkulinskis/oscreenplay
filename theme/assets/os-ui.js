@@ -123,7 +123,7 @@
   function apiCall(quiet, fn, args) {
     return Promise.resolve(window.OS_SERVER(fn, JSON.stringify(args), !!quiet)).then(function (txt) {
       var r = JSON.parse(txt);
-      if (r.error != null) { var e = new Error(r.error); e.expected = !!r.expected; throw e; }
+      if (r.error != null) { var e = new Error(r.error); e.expected = !!r.expected; e.code = r.code || ''; throw e; }
       return r.result;
     });
   }
@@ -324,45 +324,177 @@
   window.OS = window.OS || {};
   window.OS.workspace = function (el, project, hooks, me, startTab, startSub) {
     var OS = window.OS;
-    var P = project, T = null, dirty = false, timer = null, inflight = null, again = false, current = null;
+    var P = project, T = null, current = null, dead = false;
     var tab = startTab || 'overview', sub = startSub || null;
     P.doc = OS.normalize(P.doc);
     OS.cache = { id: P.id, project: P };
-    function status(kind, text) { try { hooks.status(kind, text); } catch (e) { console.error(e); } }
+    /* ---- saving. S lives with the project object, so leaving the page and coming back carries on with the same state.
+       base = the server's `updated` stamp this window started from, baseText = the project as it was then. A save that
+       starts from an old stamp is refused by the server: resolve() merges the two versions or asks the writer. */
+    var FIELDS = ['title', 'logline', 'genre', 'format', 'structure', 'color', 'doc'];
+    function fields() { var o = {}; FIELDS.forEach(function (k) { o[k] = P[k]; }); return o; }
+    var S = P._sync;
+    if (!S) {
+      S = { base: P.updated, baseText: P.readonly ? '' : J(fields()), dirty: false, inflight: null, timer: null, safeTimer: null, sent: {}, fresh: true, last: 0, kept: false, told: '', asking: false, snap: '', checked: Date.now() };
+      Object.defineProperty(P, '_sync', { value: S, enumerable: false });
+    }
+    var who = (me && me.id) || 'me', safeKey = OS.safe.key(who, P.id);
+    function status(kind, text) { if (dead) return; try { hooks.status(kind, text); } catch (e) { console.error(e); } }
+    function keepLocal() {   // the copy on this device, a moment after every change
+      clearTimeout(S.safeTimer);
+      S.safeTimer = setTimeout(function () {
+        if (!S.dirty) return;
+        OS.safe.put(safeKey, { at: Date.now(), base: S.base, baseText: S.baseText, text: J(fields()) }).then(function (ok) { S.kept = ok; });
+      }, 220);
+    }
+    function schedule() {   // a second after the last change, and at most one save every four seconds
+      clearTimeout(S.timer);
+      S.timer = setTimeout(flush, Math.max(1100, 4000 - (Date.now() - S.last)));
+    }
     function flush() {
-      clearTimeout(timer);
-      if (!dirty || P.readonly) return Promise.resolve();
-      if (inflight) { again = true; return inflight; }
-      dirty = false;
+      clearTimeout(S.timer);
+      if (S.inflight) return S.inflight.then(function () { return S.dirty ? flush() : null; });
+      if (!S.dirty || P.readonly || S.asking) return Promise.resolve();
+      S.dirty = false; S.last = Date.now();
       status('busy', 'Saving…');
       P.stats = OS.stats(P);
-      var patch = { title: P.title, logline: P.logline, genre: P.genre, format: P.format, structure: P.structure, color: P.color, doc: P.doc, stats: P.stats };
+      if (S.fresh || !P.doc.save_tag || !S.sent[P.doc.save_tag]) P.doc.save_tag = OS.uid('v');   // a retry of the same text keeps its tag
+      S.fresh = false;
+      var tag = P.doc.save_tag;
+      var patch = fields(), text = J(patch), snap = S.snap;
+      patch.stats = P.stats; patch.base = S.base; if (snap) patch.snap = snap;
+      S.sent[tag] = text; Object.keys(S.sent).slice(0, -8).forEach(function (k) { delete S.sent[k]; });
       /* the writing habit: words typed in Pages since the last save, and finished sprints (Habits.py on the server) */
       var sentTyped = Math.max(0, Math.round(T.typed || 0)), sentSprints = T.sprints || 0;
       if (sentTyped || sentSprints) { patch.typed = sentTyped; patch.sprint = sentSprints; patch.day = UI.localDay(); }
-      inflight = UI.apiQuiet('save_project', P.id, patch).then(function () {
+      S.inflight = UI.apiQuiet('save_project', P.id, patch).then(function (r) {
+        S.inflight = null;
+        if (r.conflict) { S.dirty = true; return resolve(r.project); }
         T.typed = Math.max(0, (T.typed || 0) - sentTyped); T.sprints = Math.max(0, (T.sprints || 0) - sentSprints);
-        inflight = null;
+        S.base = P.updated = r.updated; S.baseText = text; S.sent = {}; S.told = ''; if (S.snap === snap) S.snap = '';
+        if (S.dirty) { status('dirty', 'Editing…'); schedule(); return; }
+        clearTimeout(S.safeTimer); OS.safe.drop(safeKey);
         status('', 'Saved');
-        if (again || dirty) { again = false; dirty = true; return flush(); }
       }, function (err) {
-        inflight = null; dirty = true;
-        status('err', 'Not saved. Retrying…');
-        timer = setTimeout(flush, 8000);
-        if (err && err.expected) UI.toast(err.message, 'error'); else console.warn(err);
+        S.inflight = null; S.dirty = true; keepLocal();
+        status('err', navigator.onLine === false ? 'Offline. Kept on this device' : S.kept ? 'Not saved online yet. Kept on this device' : 'Not saved. Retrying…');
+        clearTimeout(S.timer); S.timer = setTimeout(flush, 8000);
+        if (err && err.expected) { if (S.told !== err.message && navigator.onLine !== false) UI.toast(err.message, 'error'); S.told = err.message; } else console.warn(err);
       });
-      return inflight;
+      return S.inflight;
     }
+    /* Put a version on the screen: the project object stays, the open tab is drawn again with the caret where it was. */
+    function adopt(v) {
+      var spot = current && current.spot ? current.spot() : null;
+      FIELDS.forEach(function (k) { if (v[k] !== undefined) P[k] = v[k]; });
+      P.doc = OS.normalize(P.doc);
+      if (dead) return;
+      T.doc = P.doc; sub = null;
+      try { hooks.retitle(P.title || ''); } catch (e) { console.error(e); }
+      drawTab(); refreshBar();
+      if (spot && current && current.back) current.back(spot);
+    }
+    function rebase(theirs) { S.base = P.updated = theirs.updated; S.baseText = J(pickFields(theirs)); }
+    function pickFields(o) { var r = {}; FIELDS.forEach(function (k) { r[k] = o[k]; }); return r; }
+    /* The server has a newer version than the one this window started from. */
+    function resolve(theirs) {
+      theirs.doc = OS.normalize(theirs.doc);
+      var tag = theirs.doc.save_tag;
+      if (tag && S.sent[tag]) {   // our own save got through, only the answer was lost
+        S.base = P.updated = theirs.updated; S.baseText = S.sent[tag]; S.sent = {};
+        return Promise.resolve().then(flush);
+      }
+      var m = OS.merge(JSON.parse(S.baseText), fields(), pickFields(theirs));
+      if (!m.clashes.length) {
+        rebase(theirs); S.snap = S.snap || 'merge'; S.dirty = true; adopt(m.value);
+        UI.toast('Another window changed this screenplay too. Both sets of changes are in.', 'ok');
+        return Promise.resolve().then(flush);
+      }
+      if (dead) {   // the writer has left the page: put this version aside instead of asking
+        return UI.apiQuiet('keep_copy', P.id, P.doc).then(function () {
+          S.dirty = false; rebase(theirs); adopt(theirs); OS.safe.drop(safeKey);
+          UI.toast('"' + (P.title || 'Your screenplay') + '" was also changed in another window. This window\'s version is in its Drafts.');
+        }, function () { S.dirty = true; });
+      }
+      return ask(theirs, m.clashes);
+    }
+    function ask(theirs, clashes) {
+      if (S.asking) return Promise.resolve();
+      S.asking = true; status('err', 'Two versions: choose one');
+      function line(o, when) { var sc = o.doc.script; return '<b>' + UI.plural(OS.script.words(sc), 'word') + ', ' + OS.script.pages(sc) + ' pp</b><span>' + esc(when) + '</span>'; }
+      return new Promise(function (done) {
+        var chosen = false;
+        var m = UI.modal('<h2>Two versions of this screenplay</h2><p>Another window or device saved changes while you were writing here, and both changed ' + esc(clashes.slice(0, 3).join(', ')) +
+          '. Pick the one to carry on with. <b>The other one is kept in Drafts</b>, so nothing is lost.</p><div class="sf-two">' +
+          '<button type="button" class="sf-pick" data-keep="mine"><i>This window</i>' + line({ doc: P.doc }, 'What you see behind this message') + '</button>' +
+          '<button type="button" class="sf-pick" data-keep="theirs"><i>The other window</i>' + line(theirs, 'Saved ' + UI.ago(theirs.updated)) + '</button></div>',
+        { onclose: function () { S.asking = false; if (!chosen) status('err', 'Not saved: two versions'); done(); } });
+        m.el.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-keep]'); if (!b) return;
+          if (b.getAttribute('data-keep') === 'mine') {
+            chosen = true; S.asking = false; rebase(theirs); S.snap = 'conflict'; S.dirty = true;
+            m.close(); flush(); UI.toast('Carrying on with this window. The other version is in Drafts.', 'ok'); return;
+          }
+          UI.busy(b, UI.apiQuiet('keep_copy', P.id, P.doc)).then(function () {
+            chosen = true; S.dirty = false; rebase(theirs); adopt(theirs); OS.safe.drop(safeKey);
+            m.close(); status('', 'Saved'); UI.toast('Now showing the other version. This window\'s is in Drafts.', 'ok');
+          }, function (err) { UI.toast('This window\'s version could not be put in Drafts, so nothing was changed. ' + ((err && err.message) || ''), 'error'); });
+        });
+      });
+    }
+    /* Coming back to a window: is the server ahead? Then show that version before anyone types into the old one. */
+    function look(force) {
+      if (P.readonly || dead || S.inflight || S.asking || document.hidden || (!force && Date.now() - S.checked < 12000)) return Promise.resolve();
+      S.checked = Date.now();
+      return UI.apiQuiet('project_stamp', P.id).then(function (r) {
+        if (dead || !r.updated || r.updated === S.base || S.inflight) return null;
+        if (S.dirty) return flush();
+        return UI.apiQuiet('get_project', P.id).then(function (g) {
+          if (dead) return null;
+          if (S.dirty || S.inflight) return resolve(g.project);
+          rebase(g.project); adopt(g.project);
+          UI.toast('Showing the newest version, saved in another window.');
+          return null;
+        });
+      }).catch(function (e) { console.warn('stamp', e); });
+    }
+    /* Work this device kept because it never reached the server (closed tab, dead connection, expired session). */
+    function recover() {
+      if (P.readonly) return Promise.resolve();
+      return OS.safe.find(who, P.id).then(function (list) {
+        return list.reduce(function (chain, rec) {
+          return chain.then(function () {
+            if (dead || (rec.key === safeKey && S.dirty)) return null;
+            var mine = JSON.parse(rec.value.text), clean = function (o) { var d = Object.assign({}, o.doc); delete d.save_tag; return J(Object.assign({}, o, { doc: d })); };
+            if (clean(mine) === clean(fields())) { if (!S.dirty) OS.safe.drop(rec.key); return null; }
+            var m = OS.merge(JSON.parse(rec.value.baseText), mine, fields());
+            if (!m.clashes.length) {
+              S.dirty = true; adopt(m.value); keepLocal();
+              return flush().then(function () { if (!S.dirty) { OS.safe.drop(rec.key); UI.toast('Brought back what this device kept from ' + UI.ago(new Date(rec.value.at).toISOString()) + '.', 'ok'); } });
+            }
+            return UI.apiQuiet('keep_copy', P.id, mine.doc).then(function () {
+              OS.safe.drop(rec.key);
+              UI.toast('This device had unsaved changes from ' + UI.ago(new Date(rec.value.at).toISOString()) + ' that no longer fit. They are in Drafts as their own copy.', 'ok', { label: 'Open Drafts', run: function () { go('drafts'); } });
+            }, function (e) { console.warn('recover', e); });
+          });
+        }, Promise.resolve());
+      });
+    }
+    function online() { if (S.dirty) flush(); }
+    function seen() { if (!document.hidden) look(); else if (S.dirty) flush(); }
     function refreshBar() {
+      if (dead) return;
       var d = OS.doctor(P);
       var counts = { cast: P.doc.characters.length, web: P.doc.relations.length, chronology: P.doc.events.length, storyline: P.doc.scenes.length, pages: OS.script.pages(P.doc.script) };
       try { hooks.bar(J({ score: d.score, counts: counts, title: P.title || 'Untitled' })); } catch (e) { console.error(e); }
     }
+    var barTimer = null;
+    function soonBar() { clearTimeout(barTimer); barTimer = setTimeout(refreshBar, 350); }   // the doctor reads the whole script: not on every key
     function touch() {
-      if (P.readonly) { status('dirty', 'Sample: not saved'); refreshBar(); return; }
-      dirty = true; status('dirty', 'Editing…');
-      clearTimeout(timer); timer = setTimeout(flush, 1100);
-      refreshBar();
+      if (P.readonly) { status('dirty', 'Sample: not saved'); soonBar(); return; }
+      S.dirty = S.fresh = true; status('dirty', 'Editing…');
+      schedule(); keepLocal();
+      soonBar();
     }
     function sortScenes() {
       var order = {}; OS.beatsOf(P.structure).forEach(function (b, i) { order[b.k] = i; });
@@ -384,7 +516,7 @@
       try { hooks.tab(tab, sub || ''); } catch (e) { console.error(e); }
       drawTab();
     }
-    function warn(e) { if (dirty && !P.readonly) { flush(); e.preventDefault(); e.returnValue = ''; } }
+    function warn(e) { if ((S.dirty || S.inflight) && !P.readonly) { flush(); e.preventDefault(); e.returnValue = ''; } }
     /* links inside the tabs that open another tab ("Fix" in the doctor's notes, "Open the web"): data-go-tab="tab/sub" */
     el.addEventListener('click', function (e) {
       var g = e.target.closest('[data-go-tab]');
@@ -448,7 +580,8 @@
       try { T.onSprint && T.onSprint(); } catch (e) { console.error(e); }
       sprintPaint();
     }
-    T = { P: P, doc: P.doc, me: me, readonly: !!P.readonly, touch: touch, go: go, flush: flush, sortScenes: sortScenes, refreshBar: refreshBar,
+    T = { P: P, doc: P.doc, me: me, readonly: !!P.readonly, touch: touch, saved: function () { return !S.dirty && !S.inflight; }, snap: function (why) { S.snap = why; },
+      bringBack: function (v) { adopt(v); touch(); }, go: go, flush: flush, sortScenes: sortScenes, refreshBar: refreshBar,
       typed: 0, typedTotal: 0, sprints: 0,
       /* the Pages tab reports words the writer typed (never drafted, imported or pasted text) */
       addTyped: function (n) { if (P.readonly || !(n > 0)) return; n = Math.min(60, n); T.typed += n; T.typedTotal += n; sprintPaint(); },
@@ -457,8 +590,13 @@
       setStructure: function (k) { if (k === P.structure) return; OS.remapBeats(P.doc.scenes, P.structure, k); P.structure = k; sortScenes(); touch(); },
       retitle: function () { try { hooks.retitle(P.title || ''); } catch (e) { console.error(e); } refreshBar(); } };
     window.addEventListener('beforeunload', warn);
+    window.addEventListener('online', online);
+    window.addEventListener('focus', seen);
+    document.addEventListener('visibilitychange', seen);
     refreshBar();
     drawTab();
+    if (S.dirty) schedule(); else if (Date.now() - S.checked > 3000) look(true);
+    recover();
     return {
       go: go,
       setTitle: function (text) { P.title = text; touch(); },
@@ -467,9 +605,14 @@
         clearInterval(sprintTimer); sprint = null;
         try { if (audio && audio.close) audio.close(); } catch (e) {}
         window.removeEventListener('beforeunload', warn);
+        window.removeEventListener('online', online);
+        window.removeEventListener('focus', seen);
+        document.removeEventListener('visibilitychange', seen);
+        clearTimeout(barTimer);
         if (current && current.destroy) { try { current.destroy(); } catch (e) { console.error(e); } }
         current = null;
-        if (dirty) flush();
+        if (S.dirty) flush();
+        dead = true;
         if (P.readonly) OS.cache = {};
       }
     };
