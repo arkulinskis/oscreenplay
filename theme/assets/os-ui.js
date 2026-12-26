@@ -312,6 +312,9 @@
     return J({ key: b.k, i: i, phase: i < 2 || i === 7 ? 'order' : 'chaos', n: b.n, d: b.d, q: b.q,
       mirror: 'Mirrors step ' + ((i + 4) % 8 + 1) + ', ' + opp.n + ': ' + opp.d.toLowerCase(), prev: beats[(i + 7) % 8].k, next: beats[(i + 1) % 8].k });
   };
+  OSF.showTab = function (sel) {   // on a phone the tab menu scrolls sideways: bring the open tab into view (the page doesn't move)
+    setTimeout(function () { var bar = document.querySelector(sel), on = bar && bar.querySelector('a.on'); if (on) bar.scrollLeft += on.getBoundingClientRect().left - bar.getBoundingClientRect().left - 40; }, 60);
+  };
   OSF.beatTip = function (key) { var b = window.OS.beat('circle', key); return b ? b.n + ': ' + b.q : ''; };
   OSF.wheel = function (el, night, labels, active) {
     el.innerHTML = window.OS.svg.wheel({ night: !!night, labels: !!labels, active: active || null });

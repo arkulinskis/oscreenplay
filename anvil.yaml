@@ -654,7 +654,7 @@ native_deps:
     <link rel="stylesheet" href="_/theme/app.css?v=c49f2f5623">
     <script src="_/theme/app-kit.js?v=ef7391a07c"></script>
     <script src="_/theme/os-safety.js?v=e8e04ef30b"></script>
-    <script src="_/theme/os-ui.js?v=9e98487966"></script>
+    <script src="_/theme/os-ui.js?v=45486a85a2"></script>
     <script src="_/theme/os-data.js?v=4301a0cd83"></script>
     <script src="_/theme/os-engine.js?v=701dd0b595"></script>
     <script src="_/theme/os-studio.js?v=5df9548f11"></script>
