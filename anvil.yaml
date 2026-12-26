@@ -1,36 +1,5 @@
 allow_embedding: false
 db_schema:
-  error_log:
-    client: none
-    columns:
-    - admin_ui: {order: 0, width: 200}
-      name: when
-      type: datetime
-    - admin_ui: {order: 1, width: 120}
-      name: source
-      type: string
-    - admin_ui: {order: 2, width: 160}
-      name: kind
-      type: string
-    - admin_ui: {order: 3, width: 300}
-      name: message
-      type: string
-    - admin_ui: {order: 4, width: 300}
-      name: traceback
-      type: string
-    - admin_ui: {order: 5, width: 200}
-      name: page
-      type: string
-    - admin_ui: {order: 6, width: 120}
-      name: session
-      type: string
-    - admin_ui: {order: 7, width: 200}
-      name: user
-      target: users
-      type: link_single
-    indexes: []
-    server: full
-    title: Error log
   app_settings:
     client: none
     columns:
@@ -47,6 +16,111 @@ db_schema:
     indexes: []
     server: full
     title: App settings
+  drafts:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 160
+      name: project
+      target: projects
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 160
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 160
+      name: label
+      type: string
+    - admin_ui:
+        order: 3
+        width: 160
+      name: auto
+      type: bool
+    - admin_ui:
+        order: 4
+        width: 160
+      name: why
+      type: string
+    - admin_ui:
+        order: 5
+        width: 160
+      name: data
+      type: string
+    - admin_ui:
+        order: 6
+        width: 160
+      name: pages
+      type: number
+    - admin_ui:
+        order: 7
+        width: 160
+      name: scenes
+      type: number
+    - admin_ui:
+        order: 8
+        width: 160
+      name: words
+      type: number
+    - admin_ui:
+        order: 9
+        width: 160
+      name: created
+      type: datetime
+    indexes: []
+    server: full
+    title: Drafts
+  error_log:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: when
+      type: datetime
+    - admin_ui:
+        order: 1
+        width: 120
+      name: source
+      type: string
+    - admin_ui:
+        order: 2
+        width: 160
+      name: kind
+      type: string
+    - admin_ui:
+        order: 3
+        width: 300
+      name: message
+      type: string
+    - admin_ui:
+        order: 4
+        width: 300
+      name: traceback
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: page
+      type: string
+    - admin_ui:
+        order: 6
+        width: 120
+      name: session
+      type: string
+    - admin_ui:
+        order: 7
+        width: 200
+      name: user
+      target: users
+      type: link_single
+    indexes: []
+    server: full
+    title: Error log
   feedback:
     client: none
     columns:
@@ -102,22 +176,87 @@ db_schema:
   habits:
     client: none
     columns:
-    - admin_ui: {order: 0, width: 200}
+    - admin_ui:
+        order: 0
+        width: 200
       name: owner
       target: users
       type: link_single
-    - admin_ui: {order: 1, width: 120}
+    - admin_ui:
+        order: 1
+        width: 120
       name: goal
       type: number
-    - admin_ui: {order: 2, width: 300}
+    - admin_ui:
+        order: 2
+        width: 300
       name: days
       type: simpleObject
-    - admin_ui: {order: 3, width: 200}
+    - admin_ui:
+        order: 3
+        width: 200
       name: updated
       type: datetime
     indexes: []
     server: full
     title: Habits
+  lifetime_purchases:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: user
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 220
+      name: email
+      type: string
+    - admin_ui:
+        order: 2
+        width: 110
+      name: status
+      type: string
+    - admin_ui:
+        order: 3
+        width: 90
+      name: amount
+      type: number
+    - admin_ui:
+        order: 4
+        width: 70
+      name: currency
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: session
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: payment_intent
+      type: string
+    - admin_ui:
+        order: 7
+        width: 180
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 8
+        width: 180
+      name: updated
+      type: datetime
+    - admin_ui:
+        order: 9
+        width: 220
+      name: note
+      type: string
+    indexes: []
+    server: full
+    title: Lifetime purchases
   projects:
     client: none
     columns:
@@ -185,6 +324,138 @@ db_schema:
     indexes: []
     server: full
     title: Projects
+  reader_links:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 160
+      name: project
+      target: projects
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 160
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 160
+      name: token
+      type: string
+    - admin_ui:
+        order: 3
+        width: 160
+      name: label
+      type: string
+    - admin_ui:
+        order: 4
+        width: 160
+      name: active
+      type: bool
+    - admin_ui:
+        order: 5
+        width: 160
+      name: data
+      type: string
+    - admin_ui:
+        order: 6
+        width: 160
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 7
+        width: 160
+      name: shared
+      type: datetime
+    - admin_ui:
+        order: 8
+        width: 160
+      name: opened
+      type: number
+    - admin_ui:
+        order: 9
+        width: 160
+      name: last_opened
+      type: datetime
+    indexes: []
+    server: full
+    title: Reader links
+  reader_notes:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 160
+      name: project
+      target: projects
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 160
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 160
+      name: link
+      target: reader_links
+      type: link_single
+    - admin_ui:
+        order: 3
+        width: 160
+      name: rkey
+      type: string
+    - admin_ui:
+        order: 4
+        width: 160
+      name: name
+      type: string
+    - admin_ui:
+        order: 5
+        width: 160
+      name: kind
+      type: string
+    - admin_ui:
+        order: 6
+        width: 160
+      name: scene
+      type: number
+    - admin_ui:
+        order: 7
+        width: 160
+      name: head
+      type: string
+    - admin_ui:
+        order: 8
+        width: 160
+      name: line
+      type: string
+    - admin_ui:
+        order: 9
+        width: 160
+      name: text
+      type: string
+    - admin_ui:
+        order: 10
+        width: 160
+      name: done
+      type: bool
+    - admin_ui:
+        order: 11
+        width: 160
+      name: seen
+      type: bool
+    - admin_ui:
+        order: 12
+        width: 160
+      name: created
+      type: datetime
+    indexes: []
+    server: full
+    title: Reader notes
   sparks:
     client: none
     columns:
@@ -313,12 +584,15 @@ db_schema:
     server: full
     title: Users
 metadata:
-  description: "Write the screenplay you keep putting off: story sparks you can remix, characters that react like people, two timelines, structure guides and a proper script editor."
-  logo_img: "asset:icon-512.png"
-  title: "OScreenplay: write a better screenplay, from idea to pages"
+  description: 'Write the screenplay you keep putting off: story sparks you can remix, characters that react like people,
+    two timelines, structure guides and a proper script editor.'
+  logo_img: asset:icon-512.png
+  title: 'OScreenplay: write a better screenplay, from idea to pages'
 name: OScreenplay
 native_deps:
   head_html: |
+    <link rel="stylesheet" href="_/theme/nd.css?v=5bbedab50d">
+    <script defer src="_/theme/nd-stage.js?v=001b9dac4b"></script>
     <script src="_/theme/legal-kit.js?v=49303365fa"></script>
     <!-- seo:start (APP_MAKER/seo: edit seo/apps/oscreenplay.json and run seo.py, not here) -->
     <link rel="canonical" href="https://oscreenplay.com/">

@@ -7,6 +7,7 @@ checks who owns it and how big it is. The columns next to it (title, logline, ge
 Sample projects are the demo rows (is_demo=True, made by DemoData): every signed-in writer can open them
 read-only and copy them into their own library.
 """
+import datetime as dt
 import json
 
 import anvil.server
@@ -15,7 +16,9 @@ import anvil.tables as tables
 
 from . import common as C
 from . import DemoData
+from . import Drafts
 from . import Habits
+from . import Readers
 
 FORMATS = {"feature", "short", "pilot30", "pilot60", "vertical"}
 STRUCTURES = {"circle", "three", "cat", "hero", "seq", "kisho"}
@@ -23,6 +26,7 @@ COLORS = {"ember", "tungsten", "teal", "violet", "ink", "rose", "moss"}
 STAT_KEYS = ("characters", "relations", "events", "scenes", "pages", "words", "readiness", "beats_done", "beats_total")
 DOC_LIMIT = 1500000      # characters of JSON per project (a 120-page script is about 250k)
 MAX_PROJECTS = 200
+GONE = "This screenplay was deleted in another window. What you typed is still on this page: download it before you close the tab."
 
 
 def _clean_stats(stats):
@@ -95,7 +99,7 @@ def get_desk(today=None):
     from . import Sparks
     return {"projects": [_summary(r, me) for r in mine], "samples": [_summary(r, me) for r in samples],
             "sparks": [Sparks.spark_dict(s) for s in sparks[:8]], "spark_total": len(sparks),
-            "habit": Habits.summary(me, today)}
+            "habit": Habits.summary(me, today), "reader_notes": Readers.new_notes(me)}
 
 
 @anvil.server.callable(require_user=True)
@@ -117,7 +121,7 @@ def create_project(seed=None):
     fields, err = _new_fields(seed)
     if err:
         return C.fail(err)
-    stamp = C.now()
+    stamp = _stamp()
     r = app_tables.projects.add_row(owner=me, created=stamp, updated=stamp, is_demo=False, **fields)
     return C.ok(project=_summary(r, me))
 
@@ -125,10 +129,15 @@ def create_project(seed=None):
 @anvil.server.callable(require_user=True)
 def save_project(project_id, patch):
     """Autosave. patch may hold title, logline, genre, format, structure, color, doc, stats, and for the writing habit
-    typed (words typed in Pages since the last save), sprint (sprints finished) and day (the writer's local date)."""
+    typed (words typed in Pages since the last save), sprint (sprints finished) and day (the writer's local date).
+    base = the `updated` stamp this page last saw. If another window saved since, nothing is written and the reply is
+    {conflict: True, project: <the stored version>}: the page merges the two or asks. snap = why the pages change in one
+    go (Drafts.WHY), so the version before is kept as an automatic copy."""
     me = C.require_user()
     r = C.row_by_id(app_tables.projects, project_id)
-    if r is None or r["owner"] != me:
+    if r is None:
+        return C.fail(GONE)
+    if r["owner"] != me:
         return C.fail("You can only save your own projects. Make a copy of a sample to edit it.")
     if not isinstance(patch, dict):
         return C.fail("Nothing to save.")
@@ -154,13 +163,60 @@ def save_project(project_id, patch):
         changes["doc"] = doc
     if "stats" in patch:
         changes["stats"] = _clean_stats(patch["stats"])
-    changes["updated"] = C.now()
-    r.update(**changes)
+    before = _write(project_id, me, patch.get("base"), changes)
+    if before.get("gone"):
+        return C.fail(GONE)
+    if before.get("conflict"):
+        return C.ok(conflict=True, project=_full(C.row_by_id(app_tables.projects, project_id), me))
+    if "doc" in changes:
+        Drafts.before_save(C.row_by_id(app_tables.projects, project_id), me, before["doc"], before["stats"], changes["doc"], patch.get("snap"))
     if patch.get("typed") or patch.get("sprint"):
         try:   # never let the habit log break a save
             Habits.log_typing(me, patch.get("day"), patch.get("typed"), patch.get("sprint"))
-        except Exception:
-            pass
+        except Exception as e:
+            Drafts.log("Projects.save_project habit", e)
+    return C.ok(updated=before["updated"])
+
+
+def _stamp(after=None):
+    """Now, in whole milliseconds, and always later than the row's last stamp: every save gets its own."""
+    t = C.now()
+    t = t.replace(microsecond=t.microsecond // 1000 * 1000)
+    after = Drafts.aware(after)
+    return t if after is None or t > after else after + dt.timedelta(milliseconds=1)
+
+
+def _same(base, stored):
+    """Is `base` (ISO text from the page) the stored time? Stamps are whole milliseconds (see _stamp)."""
+    try:
+        return stored is not None and abs((dt.datetime.fromisoformat(str(base)) - Drafts.aware(stored)).total_seconds()) < 0.0008
+    except (TypeError, ValueError):
+        return False
+
+
+@tables.in_transaction
+def _write(project_id, me, base, changes):
+    """Check and write in one step, so two windows saving at the same moment can't slip past each other. base = the
+    `updated` stamp the page started from; if the row has moved on since, nothing is written."""
+    r = C.row_by_id(app_tables.projects, project_id)
+    if r is None or r["owner"] != me:
+        return {"gone": True}
+    if base and not _same(base, r["updated"]):
+        return {"conflict": True}
+    before = {"doc": r["doc"], "stats": r["stats"]}
+    stamp = _stamp(r["updated"])
+    r.update(updated=stamp, **changes)
+    before["updated"] = C.iso(stamp)
+    return before
+
+
+@anvil.server.callable(require_user=True)
+def project_stamp(project_id):
+    """When my project was last saved (a window that comes back into view asks before anyone types in it)."""
+    me = C.require_user()
+    r = C.row_by_id(app_tables.projects, project_id)
+    if r is None or r["owner"] != me:
+        return C.ok(updated=None)
     return C.ok(updated=C.iso(r["updated"]))
 
 
@@ -185,6 +241,8 @@ def delete_project(project_id):
         return C.ok()
     if r["owner"] != me or r["is_demo"]:
         return C.fail("You can only delete your own projects.")
+    Drafts.forget(r)
+    Readers.forget(r)
     r.delete()
     return C.ok()
 

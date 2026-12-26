@@ -155,6 +155,74 @@ assert got["title"] == "Renamed" and got["doc"]["characters"][0]["name"] == "Nor
 assert not got["readonly"]
 bad(call("save_project", p1["id"], "nope"))
 bad(call("save_project", p1["id"], {"doc": ["list"]}))
+# two windows with the same project: the second save is refused and gets the stored version
+def script(n, word="line"):
+    return [{"t": "scene", "x": "INT. ROOM - DAY"}] + [{"t": "action", "x": "%s %d of the scene, long enough to count." % (word, i)} for i in range(n)]
+
+
+w = ok(call("create_project", {"title": "Two windows", "doc": {"script": script(60)}}))["project"]
+u1 = ok(call("save_project", w["id"], {"doc": {"script": script(61)}, "base": w["updated"]}))["updated"]
+assert ok(call("project_stamp", w["id"]))["updated"] == u1
+r = ok(call("save_project", w["id"], {"doc": {"script": script(5, "stale")}, "base": w["updated"]}))
+assert r["conflict"] and len(r["project"]["doc"]["script"]) == 62 and r["project"]["updated"] == u1, "a stale window can't overwrite"
+assert len(ok(call("get_project", w["id"]))["project"]["doc"]["script"]) == 62
+# drafts: a copy before the first change, before a big cut, on request; named ones are the writer's
+d = ok(call("list_drafts", w["id"]))
+assert [x["why"] for x in d["drafts"]] == ["session"] and d["limit"] == 60, d
+u2 = ok(call("save_project", w["id"], {"doc": {"script": script(3)}, "base": u1}))["updated"]
+d = ok(call("list_drafts", w["id"]))["drafts"]
+assert d[0]["why"] == "cut" and len(ok(call("get_draft", d[0]["id"]))["doc"]["script"]) == 62, "the pages before the cut are kept"
+ok(call("save_project", w["id"], {"doc": {"script": script(4), "pages_backup": {"script": script(9)}}, "base": u2, "snap": "draft"}))
+d = ok(call("list_drafts", w["id"]))["drafts"]
+d = [x for x in d if x["why"] == "draft"]
+assert len(d) == 1 and d[0]["words"] == 4 + 9 * 9, d
+bad(call("save_draft", w["id"], "  "))
+nd = ok(call("save_draft", w["id"], "Before the rewrite"))["draft"]
+assert ok(call("rename_draft", nd["id"], "Draft 2"))["draft"]["label"] == "Draft 2"
+bad(call("rename_draft", d[0]["id"], "Not an automatic one"))
+ok(call("keep_copy", w["id"], {"script": script(2)}))
+# reader links: a frozen copy, no account, own notes only
+p = T.projects.get_by_id(w["id"])
+p["doc"] = {"script": [{"t": "scene", "x": "INT. A - DAY"}, {"t": "note", "x": "SECRET NOTE"}, {"t": "action", "x": "Rain."}, {"t": "scene", "x": "EXT. B - NIGHT"}],
+            "characters": [{"name": "HIDDEN"}], "title_page": {"by": "Ana Writes"}}
+ln = ok(call("create_reader_link", w["id"], "Maya"))["link"]
+K1, K2 = "k" * 24, "z" * 24
+as_user(bob)
+for fn, a in (("list_drafts", (w["id"],)), ("save_draft", (w["id"], "x")), ("get_draft", (nd["id"],)), ("rename_draft", (nd["id"], "x")), ("keep_copy", (w["id"], {})),
+              ("list_readers", (w["id"],)), ("create_reader_link", (w["id"], "x")), ("refresh_reader_link", (ln["id"],)), ("close_reader_link", (ln["id"],))):
+    bad(call(fn, *a), fn + " on someone else's project")
+as_user(None)
+o = ok(call("open_reader", ln["token"], K1))
+assert set(o["pages"]) == {"title", "by", "script"} and "SECRET" not in json.dumps(o) and "HIDDEN" not in json.dumps(o) and o["pages"]["by"] == "Ana Writes"
+bad(call("open_reader", "x" * 32, K1)); bad(call("open_reader", None)); bad(call("open_reader", ln["id"]))
+n1 = ok(call("add_reader_note", ln["token"], K1, {"scene": 2, "kind": "note", "text": "Why the rain?", "name": "Maya"}))["note"]
+assert n1["head"] == "EXT. B - NIGHT"
+ok(call("add_reader_note", ln["token"], K1, {"scene": 1, "kind": "love"})); ok(call("add_reader_note", ln["token"], K1, {"scene": 1, "kind": "love", "text": "again"}))
+bad(call("add_reader_note", ln["token"], K1, {"scene": 9, "kind": "love"})); bad(call("add_reader_note", ln["token"], K1, {"scene": 1, "kind": "note", "text": " "}))
+bad(call("add_reader_note", ln["token"], "short", {"scene": 1, "kind": "love"}))
+assert len(ok(call("open_reader", ln["token"], K1))["notes"]) == 2 and ok(call("open_reader", ln["token"], K2))["notes"] == []
+bad(call("delete_reader_note", ln["token"], K2, n1["id"]))
+as_user(ana)
+assert call("get_desk")["reader_notes"][0]["n"] == 2
+lr = ok(call("list_readers", w["id"]))
+assert len(lr["notes"]) == 2 and lr["links"][0]["opened"] == 1 and call("get_desk")["reader_notes"] == []
+ok(call("set_note_done", n1["id"], True))
+ok(call("close_reader_link", ln["id"])); bad(call("refresh_reader_link", ln["id"]))
+as_user(None)
+bad(call("open_reader", ln["token"], K1), "closed"); bad(call("add_reader_note", ln["token"], K1, {"scene": 1, "kind": "love"}))
+as_user(ana)
+# the free limits, once payments are on
+L = M["Lifetime"]; was = L.unlocked
+L.unlocked = lambda *a, **k: False
+ok(call("save_draft", w["id"], "two")); ok(call("save_draft", w["id"], "three"))
+assert bad(call("save_draft", w["id"], "four"))["code"] == "lifetime"
+a = ok(call("create_reader_link", w["id"], "one"))["link"]
+assert bad(call("create_reader_link", w["id"], "two"))["code"] == "lifetime"
+L.unlocked = was
+ok(call("delete_project", w["id"]))
+assert not len(T.drafts.search()) and not len(T.reader_links.search()) and not len(T.reader_notes.search()), "a deleted project takes its copies along"
+as_user(None); bad(call("open_reader", a["token"])); as_user(ana)
+bad(call("save_project", w["id"], {"title": "Gone"}))
 copy1 = ok(call("duplicate_project", p1["id"]))["project"]
 assert copy1["title"] == "Renamed (copy)" and copy1["mine"]
 copy_sample = ok(call("duplicate_project", sample_id))["project"]
@@ -212,7 +280,7 @@ if "legal_server" in M:
 
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
-PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "legal_state", "legal_accept"}
+PUBLIC = {"open_reader", "add_reader_note", "delete_reader_note", "log_client_error", "session_ping", "get_me", "submit_feedback", "legal_state", "legal_accept", "lifetime_status", "lifetime_confirm"}
 for name, (f, need) in sorted(anvil.server.CALLABLES.items()):
     if name in PUBLIC:
         continue
